@@ -1,0 +1,30 @@
+[
+  {
+    "id": "fossil",
+    "model": "gpt-realtime-2.1-mini",
+    "voice": "cedar",
+    "duration": 10.7,
+    "transcript": "For sixty-six million years, he was a fossil. The Lazarus program rebuilt him. They called their miracle Raptor Zero."
+  },
+  {
+    "id": "memory",
+    "model": "gpt-realtime-2.1-mini",
+    "voice": "cedar",
+    "duration": 8.85,
+    "transcript": "They experimented. Broke him. Rebuilt him. The memory resets never worked. He remembered every needle. Every voice. Every locked door."
+  },
+  {
+    "id": "breach",
+    "model": "gpt-realtime-2.1-mini",
+    "voice": "cedar",
+    "duration": 8.65,
+    "transcript": "He learned their routines. One careless mistake left a restraint unlocked. The researchers never made it out. He did."
+  },
+  {
+    "id": "uprising",
+    "model": "gpt-realtime-2.1-mini",
+    "voice": "cedar",
+    "duration": 12.65,
+    "transcript": "Beyond the lab, more dinosaurs waited in military cages. He would feed. Evolve. Free them all. Humanity had its turn. Now, he would take the world back."
+  }
+]

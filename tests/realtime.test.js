@@ -5,7 +5,7 @@ import {createRealtimeInput} from '../dist/realtime.js';
 
 const result=(args,callId='call_1')=>({type:'response.done',response:{status:'completed',output:[{type:'function_call',name:'control_dinosaur',call_id:callId,arguments:JSON.stringify(args)}]}});
 
-function setup({configured=true,mediaPromise,sessionResponse}={}){
+function setup({configured=true,mediaPromise,configResponse,sessionResponse}={}){
   const states=[],commands=[],requests=[],tracks=[{stopped:false,stop(){this.stopped=true;}}];
   const stream={getTracks:()=>tracks};let pc,micRequests=0;
   class Peer {
@@ -20,7 +20,7 @@ function setup({configured=true,mediaPromise,sessionResponse}={}){
   }
   const voice=createRealtimeInput({
     PeerConnection:Peer,mediaDevices:{getUserMedia(){micRequests++;return mediaPromise||Promise.resolve(stream);}},
-    async fetchImpl(url,options){requests.push({url,options});return url==='/api/voice-config'?Response.json({configured,model:'gpt-realtime-2.1-mini'}):sessionResponse||new Response('v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n');},
+    async fetchImpl(url,options){requests.push({url,options});return url==='/api/voice-config'?(configResponse||Response.json({configured,model:'gpt-realtime-2.1-mini'})):sessionResponse||new Response('v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n');},
     onState:(...args)=>states.push(args),onCommand:command=>{commands.push(command);return {accepted:true};},
     setTimer:()=>1,clearTimer(){},
   });
@@ -66,4 +66,12 @@ test('connection loss and malformed tool calls cannot leave movement streaming',
   assert.deepEqual(h.commands,[]);assert.equal(JSON.parse(h.pc.channel.sent[0].item.output).accepted,false);
   h.pc.connectionState='disconnected';h.pc.onconnectionstatechange();
   assert.equal(h.voice.state,'error');assert.ok(h.tracks.every(t=>t.stopped));
+});
+
+test('hosted sign-in is requested before the microphone is opened',async()=>{
+  const h=setup({configResponse:Response.json({code:'sign_in_required'},{status:401})});
+  await h.voice.start();
+  assert.equal(h.voice.state,'sign-in');
+  assert.equal(h.micRequests,0);
+  assert.equal(h.requests.length,1);
 });

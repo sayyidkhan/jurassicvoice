@@ -2,7 +2,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {loadEnvFile} from 'node:process';
-import {createSessionConfig} from './realtime-session.js';
+import {exchangeRealtimeOffer, isVoiceOffer} from './realtime-session.js';
 
 const assets=new Map([
   ['/','index.html'],['/index.html','index.html'],['/style.css','style.css'],
@@ -36,27 +36,15 @@ export function createGameServer({apiKey=process.env.OPENAI_API_KEY||'',model=pr
         let bytes=0;const chunks=[];
         for await(const chunk of req){bytes+=chunk.length;if(bytes>65536){send(413,{error:'Voice session offer is too large.'});return;}chunks.push(chunk);}
         const sdp=Buffer.concat(chunks).toString('utf8');
-        if(!sdp.startsWith('v=0')||!sdp.includes('m=audio')){send(400,{error:'Invalid voice session offer.'});return;}
+        if(!isVoiceOffer(sdp)){send(400,{error:'Invalid voice session offer.'});return;}
         const now=Date.now();requests=requests.filter(t=>now-t<60000);
         if(requests.length>=10){send(429,{error:'Too many voice connection attempts. Wait a minute and retry.'});return;}requests.push(now);
         const controller=new AbortController();
         const cancel=()=>{if(!res.writableEnded)controller.abort();};res.on('close',cancel);
         try{
-          const form=new FormData();form.set('sdp',sdp);form.set('session',JSON.stringify(createSessionConfig(model)));
-          const upstream=await fetchImpl('https://api.openai.com/v1/realtime/calls',{
-            method:'POST',headers:{Authorization:`Bearer ${apiKey}`},body:form,
-            signal:AbortSignal.any([controller.signal,AbortSignal.timeout(20000)]),
-          });
-          if(!upstream.ok){
-            // Do not forward upstream payloads, request details, or credentials.
-            await upstream.body?.cancel();
-            const errors={401:'The OpenAI API key was rejected.',403:'This OpenAI project does not have access to the requested model.',429:'OpenAI usage or rate limit reached. Check project billing and limits.'};
-            send(502,{error:errors[upstream.status]||'OpenAI could not start the voice session. Check the model and project configuration.',code:`upstream_${upstream.status}`});return;
-          }
-          const answer=await upstream.text();
-          if(!answer.startsWith('v=0')){send(502,{error:'OpenAI returned an invalid voice connection answer.'});return;}
-          send(200,answer,'application/sdp');
-        }catch{send(502,{error:'Could not connect to OpenAI. Check the connection and try again.'});}
+          const {status,body}=await exchangeRealtimeOffer({apiKey,model,sdp,fetchImpl,signal:controller.signal});
+          send(status,body,status===200?'application/sdp':'application/json');
+        }
         finally{res.off('close',cancel);}
         return;
       }

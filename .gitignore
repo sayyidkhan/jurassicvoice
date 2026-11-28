@@ -8,3 +8,7 @@ node_modules/
 *.blend1
 *.blend2
 __pycache__/
+
+# Generated Sites Worker and public asset bundle
+/dist/client/
+/dist/server/

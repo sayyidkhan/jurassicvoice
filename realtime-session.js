@@ -16,3 +16,43 @@ Movement is relative to the screen: up/forward=north, down/back=south, right=eas
     }],tool_choice:'auto',
   };
 }
+
+export function isVoiceOffer(sdp) {
+  return sdp.startsWith('v=0') && sdp.includes('m=audio');
+}
+
+export async function exchangeRealtimeOffer({apiKey, model, sdp, fetchImpl = fetch, signal}) {
+  try {
+    const form = new FormData();
+    form.set('sdp', sdp);
+    form.set('session', JSON.stringify(createSessionConfig(model)));
+    const timeout = AbortSignal.timeout(20_000);
+    const upstream = await fetchImpl('https://api.openai.com/v1/realtime/calls', {
+      method: 'POST',
+      headers: {Authorization: 'Bearer ' + apiKey},
+      body: form,
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    });
+    if (!upstream.ok) {
+      await upstream.body?.cancel();
+      const errors = {
+        401: 'The OpenAI API key was rejected.',
+        403: 'This OpenAI project does not have access to the requested model.',
+        429: 'OpenAI usage or rate limit reached. Check project billing and limits.',
+      };
+      return {
+        status: 502,
+        body: {
+          error: errors[upstream.status] || 'OpenAI could not start the voice session. Check the model and project configuration.',
+          code: 'upstream_' + upstream.status,
+        },
+      };
+    }
+    const answer = await upstream.text();
+    return answer.startsWith('v=0')
+      ? {status: 200, body: answer}
+      : {status: 502, body: {error: 'OpenAI returned an invalid voice connection answer.'}};
+  } catch {
+    return {status: 502, body: {error: 'Could not connect to OpenAI. Check the connection and try again.'}};
+  }
+}

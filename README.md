@@ -29,7 +29,7 @@ The model ID matches the [official OpenAI model documentation](https://developer
 
 The browser sends its WebRTC offer to `/api/realtime/session`; the server authenticates with OpenAI and returns an SDP answer. The browser's audio then travels to OpenAI over WebRTC. Validated `control_dinosaur` function calls drive the game. The API key is never sent to the browser. Disabling voice, losing the connection, ending the run, or hiding the tab stops microphone tracks and voice movement.
 
-The server binds only to `127.0.0.1`, checks the request origin, and serves an explicit list of game assets. This is a local development server. A hosted release needs a server-capable deployment and visitor authentication before exposing the paid session endpoint. The existing static Sites manifest alone cannot host the Realtime endpoint; no hosted release has been deployed.
+The server binds only to `127.0.0.1`, checks the request origin, and serves an explicit list of game assets. This is a local development server. The public [ChatGPT Site](https://jurassic-voice.promptalchemistlabs.chatgpt.site/) uses a Worker for its Realtime endpoints. Set `OPENAI_API_KEY` as a secret in Sites. Visitors can play immediately and sign in with ChatGPT to open a Realtime voice session. D1 limits session starts to one every 15 seconds and eight per account per UTC day, with a shared site limit of 40 starts per UTC day. Browser speech remains available in supported browsers.
 
 ## 3D artwork and Blender MCP
 

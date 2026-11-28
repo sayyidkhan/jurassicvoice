@@ -9,7 +9,7 @@
     "dev": "npm run build && node server.js",
     "test": "node --test tests/*.test.js",
     "test:realtime": "node scripts/smoke-realtime.mjs",
-    "build": "esbuild src/renderer3d.js --bundle --format=esm --minify --outfile=dist/renderer3d.js",
+    "build": "esbuild src/renderer3d.js --bundle --format=esm --minify --outfile=dist/renderer3d.js && node scripts/build-site.mjs",
     "art:build": "node scripts/blender-mcp.mjs",
     "art:tools": "node scripts/blender-mcp.mjs --list",
     "blender": "/Applications/Blender.app/Contents/MacOS/Blender --python tools/blender/start_mcp.py"

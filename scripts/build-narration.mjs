@@ -1,50 +1,53 @@
-// Opt-in asset generation. Uses the configured Realtime model once per chapter.
+// Opt-in, paid ElevenLabs narration generation. Never used by the game server.
 import {loadEnvFile} from 'node:process';
-import {fileURLToPath} from 'node:url';
-import {mkdir,writeFile,access} from 'node:fs/promises';
+import {mkdtemp,writeFile,access,copyFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
-import WebSocket from 'ws';
-import {STORY_CHAPTERS} from '../dist/story-data.js';
+import {STORY_CHAPTERS,STORY_GAP,STORY_MAX_SECONDS,STORY_ENDING} from '../dist/story-data.js';
 
-try{loadEnvFile(fileURLToPath(new URL('../.env',import.meta.url)));}catch(error){if(error.code!=='ENOENT')throw error;}
-if(!process.env.OPENAI_API_KEY?.trim())throw Error('Configure OPENAI_API_KEY in .env first.');
-const model=process.env.OPENAI_REALTIME_MODEL||'gpt-realtime-2.1-mini';
-const dir=fileURLToPath(new URL('../dist/assets/story/',import.meta.url));
-await mkdir(dir,{recursive:true});
-const normalize=text=>text.toLowerCase().replace(/[^a-z0-9]/g,'');
-const manifest=[];
-for(const chapter of STORY_CHAPTERS){
-  const output=dir+chapter.id+'.mp3';
-  try{await access(output);if(!process.argv.includes('--replace'))throw Error(`${chapter.id}.mp3 exists; pass --replace to regenerate.`);}catch(error){if(error.code!=='ENOENT')throw error;}
-  const {pcm,transcript}=await new Promise((resolve,reject)=>{
-    const ws=new WebSocket(`wss://api.openai.com/v1/realtime?model=${encodeURIComponent(model)}`,{headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY}`}});
-    let settled=false,transcript='';const chunks=[];
-    const timeout=setTimeout(()=>finish(Error('Narration request timed out.')),60000);
-    function finish(error){if(settled)return;settled=true;clearTimeout(timeout);ws.close();error?reject(error):resolve({pcm:Buffer.concat(chunks),transcript});}
-    const send=event=>ws.send(JSON.stringify(event));
-    ws.on('open',()=>send({type:'session.update',session:{type:'realtime',model,output_modalities:['audio'],
-      instructions:'Read the provided game narration verbatim, with no introduction or extra words. Voice direction: low, measured, intimate thriller narrator. Restrained intensity, natural English, clear diction, quiet anger. Brief pauses between short sentences. Do not shout, whisper inaudibly, imitate an actor, or add sound effects.',
-      audio:{input:{turn_detection:null},output:{format:{type:'audio/pcm',rate:24000},voice:'cedar'}}}}));
-    ws.on('message',raw=>{
-      const event=JSON.parse(raw.toString());
-      if(event.type==='error'){finish(Error(`Narration rejected (${event.error?.code||'API error'}).`));return;}
-      if(event.type==='session.updated'){
-        send({type:'conversation.item.create',item:{type:'message',role:'user',content:[{type:'input_text',text:'Read exactly: '+chapter.narration}]}});
-        send({type:'response.create'});
-      }
-      if(event.type==='response.output_audio.delta')chunks.push(Buffer.from(event.delta,'base64'));
-      if(event.type==='response.output_audio_transcript.delta')transcript+=event.delta;
-      if(event.type==='response.done')finish(event.response?.status==='completed'&&chunks.length?null:Error('Narration did not complete.'));
+try{loadEnvFile(new URL('../.env',import.meta.url));}catch(error){if(error.code!=='ENOENT')throw error;}
+if(!process.env.ELEVENLABS_API_KEY?.trim())throw Error('Configure ELEVENLABS_API_KEY in .env first.');
+const model=process.env.ELEVENLABS_NARRATION_MODEL||'eleven_v4';
+const voice=process.env.ELEVENLABS_NARRATION_VOICE||'JBFqnCBsd6RMkjVDRZzb';
+const dir=new URL('../dist/assets/story/',import.meta.url),work=await mkdtemp(join(tmpdir(),'jv-narration-'));
+function run(binary,args){const result=spawnSync(binary,args,{encoding:'utf8'});if(result.status!==0)throw Error(`${binary} failed: ${result.stderr.slice(-500)}`);return result.stdout;}
+const duration=path=>Number(run('ffprobe',['-v','error','-show_entries','format=duration','-of','default=nw=1:nk=1',path]));
+try{
+  for(const chapter of STORY_CHAPTERS){
+    try{await access(new URL(chapter.id+'.mp3',dir));if(!process.argv.includes('--replace'))throw Error('Narration exists; pass --replace to regenerate.');}catch(error){if(error.code!=='ENOENT')throw error;}
+  }
+  const manifest=[],timing={};
+  for(const chapter of STORY_CHAPTERS){
+    const response=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}/with-timestamps?output_format=mp3_44100_128`,{
+      method:'POST',headers:{'xi-api-key':process.env.ELEVENLABS_API_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({text:'[serious] '+chapter.narration,model_id:model,seed:660066}),signal:AbortSignal.timeout(90000),
     });
-    ws.on('error',()=>finish(Error('Narration connection failed.')));
-    ws.on('unexpected-response',(_request,response)=>finish(Error(`Narration HTTP ${response.statusCode}.`)));
-    ws.on('close',()=>{if(!settled)finish(Error('Narration connection closed early.'));});
-  });
-  if(normalize(transcript)!==normalize(chapter.narration))throw Error(`Narration text mismatch for ${chapter.id}. No asset saved.`);
-  const encoded=spawnSync('ffmpeg',['-v','error','-f','s16le','-ar','24000','-ac','1','-i','pipe:0','-af','loudnorm=I=-18:TP=-2:LRA=8','-codec:a','libmp3lame','-b:a','96k','-f','mp3','pipe:1'],{input:pcm,maxBuffer:10*1024*1024});
-  if(encoded.status!==0)throw Error('ffmpeg could not encode narration.');
-  await writeFile(output,encoded.stdout);
-  manifest.push({id:chapter.id,model,voice:'cedar',duration:pcm.length/48000,transcript});
-  console.log(`${chapter.id}: ${(pcm.length/48000).toFixed(1)} seconds, transcript verified.`);
-}
-await writeFile(dir+'narration.json',JSON.stringify(manifest,null,2)+'\n');
+    if(!response.ok){await response.body?.cancel();throw Error(`ElevenLabs narration failed: HTTP ${response.status}. Existing assets preserved.`);}
+    const raw=join(work,chapter.id+'-raw.mp3'),output=join(work,chapter.id+'.mp3');
+    const generated=await response.json();
+    await writeFile(raw,Buffer.from(generated.audio_base64,'base64'));
+    const sourceDuration=duration(raw);
+    if(!Number.isFinite(sourceDuration)||sourceDuration<=0)throw Error('Narration is empty; existing assets preserved.');
+    // Preserve the performance's original tempo. Only normalize loudness.
+    run('ffmpeg',['-v','error','-y','-i',raw,'-af','loudnorm=I=-18:TP=-2:LRA=8','-ar','44100','-c:a','libmp3lame','-b:a','128k',output]);
+    const seconds=duration(output),alignment=generated.normalized_alignment||generated.alignment;
+    const text=alignment?.characters?.join('');
+    const cuts=chapter.shots.map((shot,i)=>{
+      if(i===0)return 0;
+      const offset=text?.indexOf(shot.caption);
+      const time=offset>=0?alignment.character_start_times_seconds[offset]:NaN;
+      if(!Number.isFinite(time)||time<=0||time>=seconds)throw Error(`Missing scene alignment for ${chapter.id}; existing assets preserved.`);
+      return time/seconds;
+    });
+    timing[chapter.id]={duration:seconds,cuts};
+    manifest.push({id:chapter.id,provider:'ElevenLabs',model,voice,voiceName:'George',duration:seconds,sourceDuration,playbackRate:1,script:chapter.narration,cuts});
+    console.log(`${chapter.id}: ${seconds.toFixed(2)}s at natural speed.`);
+  }
+  const total=manifest.reduce((sum,c)=>sum+c.duration+STORY_GAP,0)+STORY_ENDING.duration;
+  if(total>STORY_MAX_SECONDS)throw Error(`Intro is ${total.toFixed(2)}s, above ${STORY_MAX_SECONDS}s. Shorten the script; existing assets preserved.`);
+  console.log(`Complete intro: ${total.toFixed(2)}s, no speed adjustment.`);
+  for(const chapter of STORY_CHAPTERS)await copyFile(join(work,chapter.id+'.mp3'),new URL(chapter.id+'.mp3',dir));
+  await writeFile(new URL('../dist/story-timing.js',import.meta.url),'// Generated by story:build from natural-speed audio and alignment.\nexport const STORY_TIMING = '+JSON.stringify(timing,null,2)+';\n');
+  await writeFile(new URL('narration.json',dir),JSON.stringify(manifest,null,2)+'\n');
+}finally{await rm(work,{recursive:true,force:true});}

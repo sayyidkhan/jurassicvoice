@@ -15,6 +15,8 @@ export function createGameAudio(){
     if(type==='attack')noise(.13,1100,.28);
     if(['hit','impact'].includes(type)){tone(115,40,.16,.5);noise(.08,1700,.5);}
     if(type==='damage'){tone(72,35,.22,.4);noise(.12,700,.3);}
+    if(type==='berserk'){tone(48,110,1.7,.65,'sawtooth');noise(1.5,240,.55);}
+    if(type==='berserkEnd')tone(95,26,.65,.3);
     if(type==='roar'){tone(88,32,.85,.45,'sawtooth');noise(.7,380,.5);}
     if(type==='dodge')noise(.22,650,.27);
     if(type==='destroy'){noise(.5,800,.6);tone(70,22,.4,.5);}

@@ -49,6 +49,15 @@ test('Realtime connects, dispatches completed commands once, and returns tool fe
 test('missing server configuration is reported before opening the microphone',async()=>{
   const h=setup({configured:false});await h.voice.start();assert.equal(h.voice.state,'error');assert.equal(h.micRequests,0);assert.equal(h.requests.length,1);
 });
+test('Realtime dispatches menu actions once through the same command channel',async()=>{
+  const h=setup();await h.voice.start();
+  for(const action of ['show_objectives','close_menu','watch_story','start_game','disable_voice']){
+    const event={data:JSON.stringify(result({action},'menu_'+action))};
+    h.pc.channel.onmessage(event);h.pc.channel.onmessage(event);
+  }
+  assert.deepEqual(h.commands.map(c=>c.type),['show_objectives','close_menu','watch_story','start_game','disable_voice']);
+  assert.equal(h.pc.channel.sent.length,5);h.voice.stop();
+});
 test('canceling while microphone permission is pending stops any late microphone stream',async()=>{
   let resolve;const h=setup({mediaPromise:new Promise(r=>{resolve=r;})});const starting=h.voice.start();
   for(let i=0;i<20&&!h.micRequests;i++)await Promise.resolve();

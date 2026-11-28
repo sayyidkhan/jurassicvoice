@@ -1,0 +1,9 @@
+{
+  "provider": "ElevenLabs",
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "One single cinematic velociraptor territorial roar, an agile predatory dinosaur. Close and powerful: a short throaty rasp swells into a fierce high reptilian screech layered with a low chest growl, then decays naturally. Organic animal vocalization, detailed breath and throat texture, dry studio isolation, clean attack and complete tail within two seconds. No human voice, no words, no music, no other animals, no background ambience.",
+  "duration": 2.1,
+  "leadIn": 0.1,
+  "processing": "2s sound effect; normalized -16 LUFS / -2 dBTP, high-pass 55Hz, 0.2s tail fade, 0.1s lead-in",
+  "playbackRate": 1
+}

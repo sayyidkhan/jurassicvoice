@@ -1,99 +1,210 @@
-# Jurassic Voice
+# Jurassic Whisperer
 
-A playable Three.js 3D browser survival game with OpenAI Realtime voice controls and original Blender dinosaur models. Play a blue-striped raptor in a destructible city, raid restaurants, supermarkets and butchers, collect DNA to evolve, and assault military holding sites to rescue and unlock a triceratops and T. rex during the run.
+**A voice-controlled 3D dinosaur survival game for the browser.**
+
+Play as Raptor Zero, a resurrected dinosaur who escapes into the coastal city of Isla Metro. Raid food stores, collect DNA to evolve, rescue a triceratops and a T. rex, then take down the program that brought you back. Play with OpenAI Realtime voice commands, keyboard and mouse, or touch.
+
+[![Raptor Zero in Isla Metro after the first food raid, with the DNA objective, radar, and ability HUD visible](docs/screenshots/isla-metro-raid.jpg)](docs/screenshots/isla-metro-raid.jpg)
+
+[See the gameplay gallery](#gameplay-screenshots)
+
+## Hackathon submission
+
+> Jurassic Whisperer explores how natural speech can serve as a control surface for an action game. Say “go right,” “dodge,” “raid,” or “switch to T. rex.” OpenAI Realtime turns speech into structured game commands, and the browser checks each command against the same rules used by keyboard and touch. In a six-stage survival campaign, players guide an escaped raptor through a destructible 3D city, rescue two playable dinosaurs, and survive a final counterattack to unlock Endless Rampage.
+
+| Submission field | Entry |
+| --- | --- |
+| Team name | **Jurassic Whisperer** (proposed) |
+| Team member | Sayyid Iskandar Khan |
+| Public repository | [sayyidkhan/jurassicvoice](https://github.com/sayyidkhan/jurassicvoice) |
+| Suggested track fit | Realtime voice or AI gaming, subject to the event’s official track names |
 
 ## Run locally
 
-Run commands from this repository root (`jurassicvoice/`).
+Use **Node.js 22 or newer**, npm, and a WebGL-capable browser. Chrome is a good starting point, especially when trying microphone controls.
 
 ```sh
-npm install
+git clone https://github.com/sayyidkhan/jurassicvoice.git
+cd jurassicvoice
+npm ci
 npm run dev
 ```
 
-Requires Node.js 22 or newer. Open http://localhost:4173. Run `npm test` for gameplay, voice lifecycle, and server integration tests. The local server uses Node built-ins. `npm run dev` first bundles the Three.js renderer with esbuild. Rebuild after editing `src/renderer3d.js`, then refresh the browser; game rules and UI files are served directly from `dist/`.
+Open [localhost:4173](http://localhost:4173), wait for the dinosaur models to load, then select **Begin the Breakout**. The first run plays a skippable prologue before entering the city. On later runs, select **Enter the City**. Keyboard and touch play work immediately. The entire campaign, including the prologue, works without an API key or microphone.
 
-## OpenAI Realtime configuration
+`npm run dev` bundles the Three.js renderer with esbuild, then starts the Node.js server. Reload the browser after changing frontend files. Use `npm run build` again before refreshing when you edit `src/renderer3d.js`. To use a different port, start with `PORT=4174 npm run dev` and open the matching localhost URL.
 
-The repository root contains `.env.example` and a git-ignored `.env` with:
+### Enable OpenAI Realtime voice
 
-```dotenv
-OPENAI_API_KEY=
-OPENAI_REALTIME_MODEL=gpt-realtime-2.1-mini
+1. Copy the environment template with `cp .env.example .env`.
+2. Add your OpenAI API key to the ignored root `.env` file. The template defaults `OPENAI_REALTIME_MODEL` to `gpt-realtime-2.1-mini`. Your OpenAI project needs access to the configured model.
+3. Restart `npm run dev`. On the title menu, select **Enable Menu Voice** (or press **V**) and grant microphone permission. You can also enable voice inside the city.
+4. Once the menu says **Listening**, say “show objectives,” “go back,” or “start game.” Inside the city, try “go right,” then “stop.” Try “roar,” or say “raid” beside an available food store.
+
+You can also choose **Browser speech** in the **Field Guide** (`?`). This engine uses the browser’s speech recognition service, may process speech online, and does not require an OpenAI key. Both voice modes require microphone permission and browser support. OpenAI Realtime uses WebRTC. Localhost works for development, and a hosted version needs HTTPS for microphone access.
+
+### If the app won’t start
+
+| Symptom | What to check |
+| --- | --- |
+| The terminal says the port is in use | Choose a free port with `PORT=4174 npm run dev`. |
+| The loading screen reports a 3D error | Enable browser hardware acceleration, try Chrome, and make sure you are viewing the game over HTTP through the local server. |
+| The raptor fails to load | Refresh and check that `dist/assets/models/raptor.glb` is present. Keep `dist/assets/` alongside the browser app. |
+| OpenAI voice says it is unconfigured | Confirm `OPENAI_API_KEY` is set in the root `.env`, restart the server, and open the game through `npm run dev`. |
+| The microphone fails to connect | Check mic permissions and available input devices. If the API rejects the session, check project access, billing, and usage limits. You can resume using keyboard or touch. |
+
+## How to play
+
+Follow the gold objective waypoint. Press **M** to open the tactical map and place or clear a custom waypoint. Green markers indicate available food, purple markers indicate DNA, and the map labels the rescue sites and military objectives.
+
+| Stage | Objective |
+| --- | --- |
+| 1. Survive | Approach a restaurant, supermarket, or butcher and press **E** or say “raid.” Food restores hunger and health. Stores replenish after 25 seconds. |
+| 2. Evolve | Walk over three purple DNA vials, then press **Q** or say “evolve.” Evolution improves health, damage, and movement speed. |
+| 3. Liberate | Defeat each holding site’s guards, break its cage, then interact to free the captive. Switch between the raptor, triceratops, and T. rex as they unlock. |
+| 4. Retaliate | After both rescues, clear the guards and destroy the power unit at each of the three military relays. |
+| 5. Lazarus | Reach headquarters, defeat its guards, and destroy the exposed Lazarus core. |
+| 6. Reclaim | Stay alive through three military waves in a 90-second counterattack. The victory screen lets you continue into **Endless Rampage** with your pack, upgrades, and score. |
+
+Threat rises with time and score, bringing police, infantry, and elite military units into the city. Sprint drains stamina, dodge costs 24 stamina, and melee assistance respects building cover. The browser saves your personal best, settings, whether you have seen the prologue, and the Endless Rampage unlock. Species and evolutions are earned during each new run.
+
+### Roar and berserk
+
+Say **“roar”**, press **R**, or use the roar button. Every successful roar frightens nearby enemies and grants **1.5× bite damage for 8 seconds**. Roaring has an 8-second cooldown. Three successful roars fill the rage meter and trigger a **2-second face close-up**, glowing fierce eyes, and a bulkier body. Combat, hunger, and campaign timers freeze during the transformation.
+
+Berserk grants **10× normal bite damage for 10 gameplay seconds**, including species and evolution bonuses. Further roars cannot extend it. Afterward, a **30-second recovery** prevents building rage; roars still grant their normal bite boost. The HUD shows charges, the active multiplier, and remaining time. Pausing freezes these timers. Reduced motion keeps the transformation effects and title without the camera zoom.
+
+### Controls
+
+| Action | Keyboard and mouse | Voice examples |
+| --- | --- | --- |
+| Move | WASD or arrows | “Go forward,” “go right,” “go north” |
+| Stop | X | “Stop” |
+| Sprint / walk | Shift, with a hold or toggle setting | “Sprint,” “walk” |
+| Dodge | F, optionally with a movement direction | “Dodge,” “evade” |
+| Attack | Left mouse or Space, hold to repeat | “Attack,” “bite,” “smash” |
+| Interact | E near food or an opened cage | “Eat,” “raid,” “rescue” |
+| Roar / evolve | R / Q | “Roar,” “evolve” |
+| Switch species | 1 / 2 / 3 after rescue | “Raptor,” “triceratops,” “T. rex” |
+| Look / zoom | Right-drag or IJKL / scroll. C switches street and wide views. | — |
+| Tactical map / field guide | M / ? | — |
+| Toggle microphone | V | — |
+| Pause / resume | Escape | “Pause,” “resume” |
+
+Phone and tablet players use an analog movement joystick, drag to look, and dedicated touch actions. Movement follows the camera heading. A spoken direction lasts three seconds by default, with two- and five-second settings in the Field Guide. Keyboard or touch movement takes over immediately. The HUD offers adjustable camera sensitivity, sound, reduced motion, and a compact mode.
+
+The title screen moves from late afternoon through dusk into night and back over 80 seconds. Streetlamps and shop windows brighten as daylight fades. Starting a run keeps the lighting you see on the menu. Reduced motion uses a fixed dusk scene.
+
+### Quick voice tutorial
+
+Before each new run, an interactive modal suggests “Go forward,” “Stop,” and “Attack.” Each recognized phrase turns its card green, adds a checkmark, and advances the next suggestion. More commands are available in an expandable section. The simulation stays paused while you read or try commands. Enable the microphone there if needed, say “go forward” then “stop” to check recognition safely, and select **Start the hunt** or say “start game” when ready. **Play with keyboard / touch** continues without a microphone. Reopen it through **Pause → Voice Quick Start**. During play, command chips beside the microphone suggest movement, stopping, and a nearby action such as eating or rescuing. Spoken commands briefly highlight their matching chip; unavailable actions receive an amber indicator. Keyboard actions do not count as recognized speech.
+
+### Voice from the menu
+
+Enable the microphone once with **Enable Menu Voice** or **V**. Say “start game,” “watch the story,” “show objectives,” “help,” “go back,” or “stop listening.” The menu shows connection status and command feedback. Choose Browser speech in the Field Guide if preferred. Voice stays connected when entering the city; during narrated story playback it disconnects to prevent feedback and reconnects afterward if it was enabled. Hiding the tab cancels reconnection. Menu start commands cannot restart an active run.
+
+The product is named **Jurassic Whisperer**. The repository and checkout folder remain `jurassicvoice`. Existing local settings, scores, story progress, and campaign unlocks are copied into the renamed save keys.
+
+### The Raptor Zero prologue
+
+The Lazarus program rebuilt a fossil into a living raptor. Its memory resets failed. Zero remembered every experiment and escaped when a restraint was left unlocked. The in-game cinematic introduces his escape, and the playable campaign begins on the streets of Isla Metro.
+
+The prologue tells the backstory in **19.66 seconds at natural speaking speed**, across eight animated scenes and four chapters. ElevenLabs George narrates a concise script, accompanied by a quiet Creative Commons music bed. A raptor roar follows the final line while the last scene holds; the music dips for the roar. Pause, narration mute, music mute, next chapter, skip and return to title remain available. Each scene has a downloadable animated GIF. **The Origin / Raptor Zero** replays it from the menu. Captions have a timed fallback when audio is unavailable; reduced motion displays the original artwork. All playback assets are bundled locally. [Story and script](docs/STORY.md) · [Music credit and licence](docs/MUSIC.md)
+
+## Gameplay screenshots
+
+Select any screenshot to view it at full size.
+
+| Tactical map | Berserk transformation |
+| --- | --- |
+| [![Isla Metro tactical map showing the current objective, DNA, food, and rescue markers](docs/screenshots/isla-metro-tactical-map.jpg)](docs/screenshots/isla-metro-tactical-map.jpg) | [![In-game close-up of Raptor Zero with glowing eyes and the Berserk damage bonus](docs/screenshots/berserk-cinematic-qa.png)](docs/screenshots/berserk-cinematic-qa.png) |
+| Plan a route to food, DNA, and military sites, or set a custom waypoint. | Three successful roars trigger a close-up and a temporary bite damage boost. |
+
+| Voice practice | Raptor Zero prologue |
+| --- | --- |
+| [![Voice Quick Start with practice cards for Go forward, Stop, and Attack](docs/screenshots/jurassic-whisperer-voice-tutorial.png)](docs/screenshots/jurassic-whisperer-voice-tutorial.png) | [![The Memory chapter shows Raptor Zero in the Lazarus lab with subtitles and playback controls](docs/screenshots/story-natural-speed-music.png)](docs/screenshots/story-natural-speed-music.png) |
+| Try movement and attack commands before starting the run. | The narrated opening explains how Raptor Zero got to Isla Metro. |
+
+| Mobile touch controls | Mobile campaign tracker |
+| --- | --- |
+| [![Isla Metro gameplay on a phone with a movement joystick and touch action buttons](docs/screenshots/isla-metro-touch-controls.jpg)](docs/screenshots/isla-metro-touch-controls.jpg) | [![Phone layout of the campaign checklist with the first food raid complete and five stages remaining](docs/screenshots/campaign-mobile.png)](docs/screenshots/campaign-mobile.png) |
+| Use the joystick to move and tap to sprint, dodge, bite, or raid. | See all six stages and track the next objective from the checklist. |
+
+## Architecture
+
+The browser owns the simulation, visuals, input, and run state. The Node.js server serves the app and handles optional OpenAI session setup. A database, account system, and Blender are unnecessary for play.
+
+```mermaid
+flowchart LR
+    K["Keyboard / mouse / touch"] --> G["Game loop and input · game.js"]
+    B["Browser speech recognition"] --> G
+    G --> C["Rules and campaign · core.js / campaign.js"]
+    C --> R["Three.js renderer · renderer3d.js"]
+    C --> H["HUD, tactical map, and audio"]
+    G --> L["Browser local storage"]
+    M["Microphone and WebRTC · realtime.js"] <-->|"Audio and tool events"| O["OpenAI Realtime"]
+    M <-->|"SDP offer and answer"| S["Node session relay · server.js"]
+    S <-->|"Authenticated session setup"| O
+    M --> V["Command validation · commands.js"]
+    V --> G
 ```
 
-Add your API key to the local `.env`. Keep it server-side and outside `dist/`.
-The model ID matches the [official OpenAI model documentation](https://developers.openai.com/api/docs/models/gpt-realtime-2.1-mini).
+### Game runtime
 
-`npm run dev` loads `.env` on startup and serves the game through `server.js`. Restart it after changing the key or model. Select **Enable voice** after entering the city and grant microphone permission. Play pauses during connection and resumes when voice is ready. OpenAI Realtime is the default engine; the **?** field guide lets you select Browser speech instead.
+- **Simulation and progression** live in `dist/core.js` and `dist/campaign.js`. The rules use a seeded city, explicit time steps, and shared actions for movement, collision, combat, food, evolution, rescues, and victory. The campaign module derives the active objective and checklist from run state.
+- **Browser orchestration** lives in `dist/game.js`. It reads input, updates the simulation on animation frames, then feeds state to the HUD, tactical map, effects, and renderer. `dist/controls.js` handles camera-relative movement, joystick math, and input state. `dist/audio.js` synthesizes gameplay feedback.
+- **Rendering** lives in `src/renderer3d.js`. Three.js draws the procedural city, cameras, lights, destructible buildings, and articulated dinosaur models. esbuild generates `dist/renderer3d.js`. The remaining browser modules in `dist/` are maintained directly and served as JavaScript modules.
+- **Story playback** lives in `dist/story.js` and `dist/story-data.js`. The audio clock or fallback timer drives captions, image cuts, and the transition into the game.
 
-The browser sends its WebRTC offer to `/api/realtime/session`; the server authenticates with OpenAI and returns an SDP answer. The browser's audio then travels to OpenAI over WebRTC. Validated `control_dinosaur` function calls drive the game. The API key is never sent to the browser. Disabling voice, losing the connection, ending the run, or hiding the tab stops microphone tracks and voice movement.
+### How voice reaches the game
 
-The server binds only to `127.0.0.1`, checks the request origin, and serves an explicit list of game assets. This is a local development server. A hosted release needs a server-capable deployment and visitor authentication before exposing the paid session endpoint. The existing static Sites manifest alone cannot host the Realtime endpoint; no hosted release has been deployed.
+1. The client checks `GET /api/voice-config`, which returns configuration availability and the model name. It then requests microphone permission and creates a WebRTC SDP offer.
+2. The client sends the offer to the same-origin `POST /api/realtime/session`. `server.js` validates the request and forwards it to OpenAI with the server-side API key and the tool configuration from `realtime-session.js`. The server returns OpenAI’s SDP answer.
+3. Once connected, microphone audio goes directly to OpenAI over WebRTC. The model returns `control_dinosaur` tool calls over the data channel.
+4. `dist/realtime.js` deduplicates tool calls and `dist/commands.js` validates actions, directions, and species. `dist/game.js` routes accepted commands through normal game rules and returns the result to the model. The model can request a rescue, for example, while the game still requires the player to be in range and the cage to be cleared.
 
-## 3D artwork and Blender MCP
+Browser speech takes a separate path through `dist/voice.js` and local transcript parsing before reaching the same game actions. Voice starts only when the player enables it. Disconnection, disabling voice, tab hiding, and run completion clear active voice input. Realtime cleanup stops microphone tracks and closes the data channel and peer connection.
 
-Blender 5.3 is installed locally. The game loads the committed GLB assets, so Blender does not need to run while you play.
+### Repository map
 
-To edit the models, open `art/blender/jurassic-dinosaurs.blend`. To rebuild them through the community Blender MCP server:
+| Path | Contents |
+| --- | --- |
+| [dist/](dist/) | Browser entry point, UI, simulation, voice adapters, generated renderer, and runtime assets |
+| [src/renderer3d.js](src/renderer3d.js) | Editable Three.js renderer |
+| [server.js](server.js) and [realtime-session.js](realtime-session.js) | Node HTTP server, Realtime session relay, model instructions, and tool schema |
+| [art/blender/](art/blender/) and [scripts/](scripts/) | Editable Blender scene, asset-generation scripts, and Realtime smoke test |
+| [tests/](tests/) | Node tests for rules, campaign, controls, assets, prologue, voice, and HTTP |
+| [docs/](docs/) and [AGENTS.md](AGENTS.md) | Story, art credits, input design, and contributor guidance |
+
+## Build, deploy, and verify
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Builds the renderer and starts the local server on `127.0.0.1:4173` by default. |
+| `npm run build` | Regenerates `dist/renderer3d.js`. |
+| `npm test` | Runs the offline Node test suite. WebRTC and upstream API behavior are exercised using test doubles. |
+| `npm run test:realtime` | Runs an opt-in live model smoke test for four text commands with the configured key. The optional `-- --audio go-east.wav stop.wav` arguments exercise spoken commands with mono 24 kHz PCM16 WAV input. Live tests incur API usage. |
+
+For a static build, serve `dist/` at the web root. The included hosting manifest points to that directory. Static hosting supports the full campaign, keyboard and touch, the prologue, and Browser speech where available. OpenAI Realtime needs the two server endpoints as well. The included Node server is designed for local use and binds to loopback with host and origin checks. A public Realtime deployment needs an HTTPS, server-capable host, server-side credentials, and authenticated, rate-limited access to the paid session endpoint.
+
+[robots.txt](dist/robots.txt) and [llm.txt](dist/llm.txt) are served at `/robots.txt` and `/llm.txt` by both the static output and local server. The crawler rules exclude `/api/`, and the LLM overview points to the repository and implementation.
+
+The automated suite covers seeded progression, both rescues, campaign objectives and victory, control math, voice and microphone lifecycle with mocked browser events, secret isolation, and static asset responses. For a browser smoke check, start a run, raid the nearby store, test the map and pause menu, and retry with a touch viewport. To verify physical microphone capture, enable voice on the target device and try “go right” followed by “stop.”
+
+## Art and credits
+
+- The raptor, triceratops, and T. rex are original Blender models exported as bundled GLB assets. The city is built from procedural Three.js geometry. Asphalt and concrete PBR textures come from Poly Haven under CC0. [Asset sources and credits](docs/ART.md)
+- The prologue uses original generated artwork rendered into GIF loops, with smaller MP4 equivalents for controllable game playback. Bundled narration uses ElevenLabs `eleven_v4` and the preset George voice. To regenerate narration after changing the script, use `npm run story:build -- --replace` with ffmpeg and `ELEVENLABS_API_KEY` in the ignored root `.env`. This replaces the generated audio and incurs API usage. `npm run story:loops` rebuilds the GIF/MP4 loops offline; `npm run story:preview` builds the narrated MP4 and GIF previews under `docs/previews`. [Storyboard prompts](art/storyboard-prompts.md) · [Narration metadata](dist/assets/story/narration.json)
+- The HUD, input design, and accessibility settings are documented separately. [Playability notes](docs/PLAYABILITY.md)
+
+### Rebuild the dinosaur models
+
+Open [the Blender scene](art/blender/jurassic-dinosaurs.blend) to edit the models. To regenerate the procedural assets through the project’s Blender MCP bridge on macOS, install Blender and the pinned MCP tool, then use two terminals from the repository root.
 
 ```sh
-# One-time setup on another machine (macOS)
 brew install --cask blender
 uv tool install mcp-for-blender==2.3.3
-
-# Terminal 1: starts Blender with the project-local MCP addon
-npm run blender
-
-# Terminal 2: sends the modelling script through an actual MCP client
-npm run art:build
 ```
 
-`npm run art:tools` lists the MCP server's tools. Only start one Blender bridge on port 9876. The bridge listens on loopback, and the MCP client disables telemetry. Asset generation refuses to replace a different saved Blender project or an unsaved scene containing custom objects. See [art sources and credits](docs/ART.md).
-
-The renderer includes physically based materials, photographed road and concrete textures, sun shadows, palms, storefronts, cars, a distant skyline, animated dinosaur limbs and jaws, rescue cages, and destructible building rubble. Buildings obstructing the player become translucent. The camera button switches between street and wide views; scroll to zoom.
-
-This is a stylized 3D prototype with a coastal city direction. GTA 6 production fidelity would require a larger environment art library, sculpted and textured characters, and a more extensive animation pipeline.
-
-## Controls
-
-| Action | Keyboard | Voice |
-| --- | --- | --- |
-| Move | WASD / arrows | go north, south, east, west |
-| Stop voice movement | any movement key | stop |
-| Attack / destroy | Space (hold to repeat) | attack, smash, bite |
-| Raid / rescue | E near a target | eat, raid, rescue |
-| Scare enemies | R | roar |
-| Evolve (3 DNA) | Q | evolve |
-| Switch unlocked dinosaur | 1 / 2 / 3 | raptor, triceratops, T rex |
-| Pause / resume | Escape | pause, resume |
-
-Mobile touch controls are included. Voice movement lasts up to 5 seconds per command. OpenAI voice uses the configured Realtime model; Browser speech uses the browser's SpeechRecognition API and may process speech online. Both require microphone permission and a supported browser (Chrome recommended). Keyboard and touch do not need microphone access. Hosted voice requires HTTPS; localhost also works.
-
-Food replenishes after 25 seconds. Threat rises every 35 seconds and with score: police, US infantry, then elite US military. Military bases have permanent guards: defeat them, break the cage, then interact. Evolution increases health and damage. Personal best score is saved locally when browser storage is available; rescued dinosaurs unlock for the current run.
-
-## Structure
-
-- `dist/core.js`: deterministic game rules and voice command parsing.
-- `dist/game.js`: input, HUD, voice integration, and game loop.
-- `src/renderer3d.js`: Three.js city, cameras, lighting, model loading, animation, and visual effects; bundled into `dist/renderer3d.js`.
-- `art/blender/`: editable dinosaur scene and reproducible modelling script.
-- `dist/assets/models/`, `dist/assets/textures/`: local runtime GLB models and PBR texture maps.
-- `scripts/blender-mcp.mjs`, `tools/blender/`: MCP client and project-local Blender bridge.
-- `dist/voice.js`: browser speech lifecycle, cancellation, error handling, and transcript delivery.
-- `dist/realtime.js`, `dist/commands.js`: WebRTC lifecycle, validated model commands, and tool feedback.
-- `server.js`, `realtime-session.js`: local server, API key isolation, session relay, and game-specific model instructions.
-- `dist/style.css`, `dist/index.html`: responsive full-screen interface.
-- `tests/core.test.js`: rule and progression tests using Node's built-in test runner.
-- `tests/survival.test.js`: a complete run through movement, DNA collection, evolution, destruction, both military rescues, and species switching; separate checks for all food types and enemy tiers.
-- `tests/voice.test.js`: simulated browser speech events verify final transcripts reach gameplay, disabled sessions ignore late results, sessions reconnect, and permission/network errors allow retry.
-- `tests/realtime.test.js`, `tests/server.test.js`: WebRTC cleanup, command validation, request validation, and secret isolation with mocked OpenAI responses.
-- `scripts/smoke-realtime.mjs`: opt-in live OpenAI test. Run `npm run test:realtime` from this directory; it checks four short commands and incurs API usage. The optional `--audio <go-east.wav> <stop.wav>` mode tests two spoken commands from mono 24kHz PCM16 WAV files.
-
-## Verification
-
-All 28 local automated tests pass, including GLB structure checks and static model/texture serving. The complete-run simulation uses normal movement and combat rules without teleporting, removing guards, injecting DNA, or resetting cooldowns. Browser checks verified loading, food raids, pause/resume, touch controls, and voice engine selection without runtime errors. Desktop and mobile layouts were inspected. Four live text-command checks and two synthetic spoken-command checks passed against `gpt-realtime-2.1-mini` using the configured key.
-
-Real microphone capture and WebRTC audio on the user's device still need a user check in a supported browser. Automated lifecycle tests simulate browser events; the live API smoke test checks the actual model, not the device microphone.
-
-The raptor, triceratops, and T. rex are original procedural Blender models exported through MCP. City geometry and reptile scale detail are procedural; photographed asphalt and concrete maps are CC0 assets from Poly Haven. No movie or GTA game assets are included.
+1. Run `npm run blender` in the first terminal to start Blender with the project’s loopback bridge on port 9876.
+2. Run `npm run art:build` in the second terminal to execute the modeling script and export GLB files under `dist/assets/models/`. Use `npm run art:tools` to list the MCP tools.

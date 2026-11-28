@@ -1,0 +1,31 @@
+# Jurassic Whisperer
+
+> A single-player 3D browser survival game in which a resurrected raptor escapes into Isla Metro. Play with OpenAI Realtime voice, keyboard and mouse, or touch.
+
+## Project
+
+- Start as Raptor Zero. Raid food stores, gather DNA, evolve, and free a triceratops and T. rex to make them playable.
+- The title screen cycles between late afternoon and night. Each run keeps its starting light, and reduced motion selects fixed dusk lighting.
+- Win by disabling three guarded relays, destroying the Lazarus core, and surviving a 90-second counterattack. Victory unlocks Endless Rampage.
+- OpenAI Realtime translates microphone speech into validated game actions such as move, stop, dodge, raid, and switch dinosaur. Keyboard and touch work without credentials. Browser speech is a separate optional voice engine.
+- The browser runs the simulation and Three.js rendering. The Node.js local server serves `dist/` and negotiates optional Realtime sessions. The browser then sends microphone audio directly to OpenAI over WebRTC. Credentials stay on the server.
+- The prologue uses eight animated scenes with downloadable GIFs, controllable MP4 loops, captions, and bundled ElevenLabs George narration. The concise backstory takes 19.7 seconds at natural speaking speed with a CC BY 4.0 score by Kevin MacLeod. Pause, separate narration/music mute, and skip remain available. Gameplay needs no database, account, or running Blender installation.
+
+- Menu voice is opt-in: enable the microphone, then say “start game,” “watch the story,” “show objectives,” “help,” or “go back.” Narration temporarily disconnects capture, and menu commands cannot restart an active run.
+- Product name: Jurassic Whisperer. Repository name remains `jurassicvoice`.
+
+- A voice quick-start modal appears before every new run. It guides three spoken commands with green recognition highlights and progress while gameplay is paused. Contextual in-game command suggestions also highlight recognized speech. Start explicitly or continue with keyboard/touch. Reopen it from the pause menu.
+
+- Roar grants 1.5× bite power for 8 seconds. Three roars trigger a protected 2-second transformation, 10× bite power for 10 seconds, and a 30-second recovery. The HUD shows rage and timers; reduced motion disables the zoom.
+
+## Run locally
+
+Use Node.js 22+ and a WebGL-capable browser. Clone the repository, run `npm ci` then `npm run dev`, and open `http://localhost:4173`. Run `npm test` for the offline suite. The README explains optional voice configuration and deployment.
+
+## Source and documentation
+
+- [Public repository](https://github.com/sayyidkhan/jurassicvoice)
+- [README and architecture](https://github.com/sayyidkhan/jurassicvoice/blob/main/README.md)
+- [Contributor guide](https://github.com/sayyidkhan/jurassicvoice/blob/main/AGENTS.md)
+- [Simulation](https://github.com/sayyidkhan/jurassicvoice/blob/main/dist/core.js) and [campaign objectives](https://github.com/sayyidkhan/jurassicvoice/blob/main/dist/campaign.js)
+- [Realtime client](https://github.com/sayyidkhan/jurassicvoice/blob/main/dist/realtime.js) and [local server](https://github.com/sayyidkhan/jurassicvoice/blob/main/server.js)

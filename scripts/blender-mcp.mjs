@@ -5,7 +5,7 @@ import {homedir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 
 // A real MCP client: all modelling requests go through the community server.
-const client = new Client({name:'jurassic-voice-art',version:'1.0.0'});
+const client = new Client({name:'jurassic-whisperer-art',version:'1.0.0'});
 const transport = new StdioClientTransport({
   command:process.env.BLENDER_MCP_COMMAND || `${homedir()}/.local/bin/mcp-for-blender`,
   env:{...process.env,DISABLE_TELEMETRY:'true',BLENDER_HOST:'127.0.0.1',BLENDER_PORT:'9876'},

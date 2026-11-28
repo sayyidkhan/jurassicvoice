@@ -1,5 +1,5 @@
 {
-  "name": "jurassic-voice",
+  "name": "jurassic-whisperer",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,9 +10,13 @@
     "test": "node --test tests/*.test.js",
     "test:realtime": "node scripts/smoke-realtime.mjs",
     "build": "esbuild src/renderer3d.js --bundle --format=esm --minify --outfile=dist/renderer3d.js",
+    "story:build": "node scripts/build-narration.mjs",
     "art:build": "node scripts/blender-mcp.mjs",
     "art:tools": "node scripts/blender-mcp.mjs --list",
-    "blender": "/Applications/Blender.app/Contents/MacOS/Blender --python tools/blender/start_mcp.py"
+    "blender": "/Applications/Blender.app/Contents/MacOS/Blender --python tools/blender/start_mcp.py",
+    "story:loops": "node scripts/build-story-loops.mjs",
+    "story:preview": "node scripts/build-story-gif.mjs",
+    "story:roar": "node scripts/build-story-roar.mjs"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

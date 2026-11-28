@@ -3,14 +3,18 @@ import {readFile} from 'node:fs/promises';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {loadEnvFile} from 'node:process';
 import {createSessionConfig} from './realtime-session.js';
+import {STORY_CHAPTERS} from './dist/story-data.js';
 
 const assets=new Map([
   ['/','index.html'],['/index.html','index.html'],['/style.css','style.css'],
-  ...['game','core','voice','realtime','commands','renderer3d','controls','audio'].map(name=>[`/${name}.js`,`${name}.js`]),
+  ['/robots.txt','robots.txt'],['/llm.txt','llm.txt'],
+  ...['game','core','voice','realtime','commands','renderer3d','controls','audio','story','story-data','story-timing','campaign'].map(name=>[`/${name}.js`,`${name}.js`]),
 ]);
 for(const name of ['raptor','trike','rex'])assets.set(`/assets/models/${name}.glb`,`assets/models/${name}.glb`);
 for(const name of ['asphalt_02','concrete_wall_003'])for(const map of ['diff','normal','rough'])assets.set(`/assets/textures/${name}_${map}.jpg`,`assets/textures/${name}_${map}.jpg`);
-const contentTypes={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',glb:'model/gltf-binary',jpg:'image/jpeg'};
+for(const shot of STORY_CHAPTERS.flatMap(chapter=>chapter.shots))for(const path of [shot.image,shot.animation,shot.video])assets.set(`/assets/story/${path}`,`assets/story/${path}`);
+for(const name of ['fossil','memory','breach','uprising','darkness-is-coming','raptor-roar'])assets.set(`/assets/story/${name}.mp3`,`assets/story/${name}.mp3`);
+const contentTypes={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',txt:'text/plain; charset=utf-8',glb:'model/gltf-binary',jpg:'image/jpeg',png:'image/png',mp3:'audio/mpeg',gif:'image/gif',mp4:'video/mp4'};
 
 export function createGameServer({apiKey=process.env.OPENAI_API_KEY||'',model=process.env.OPENAI_REALTIME_MODEL||'gpt-realtime-2.1-mini',fetchImpl=fetch}={}){
   let requests=[];
@@ -64,7 +68,20 @@ export function createGameServer({apiKey=process.env.OPENAI_API_KEY||'',model=pr
       const asset=assets.get(url.pathname);
       if(!asset){send(404,{error:'Not found.'});return;}
       const data=await readFile(new URL(`./dist/${asset}`,import.meta.url));
-      send(200,req.method==='HEAD'?'':data,contentTypes[asset.split('.').at(-1)]);
+      const type=contentTypes[asset.split('.').at(-1)];
+      const headers={'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Accept-Ranges':'bytes'};
+      let start=0,end=data.length-1,status=200;
+      if(req.headers.range&&req.method==='GET'){
+        const range=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+        if(range&&(range[1]||range[2])){
+          start=range[1]?Number(range[1]):Math.max(0,data.length-Number(range[2]));
+          end=range[1]&&range[2]?Math.min(Number(range[2]),data.length-1):data.length-1;
+        }else start=-1;
+        if(start<0||start>=data.length||end<start){res.writeHead(416,{...headers,'Content-Range':`bytes */${data.length}`});res.end();return;}
+        status=206;headers['Content-Range']=`bytes ${start}-${end}/${data.length}`;
+      }
+      headers['Content-Length']=end-start+1;
+      res.writeHead(status,headers);res.end(req.method==='HEAD'?undefined:data.subarray(start,end+1));
     }catch{send(500,{error:'The game server could not complete this request.'});}
   });
 }
@@ -73,6 +90,6 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   try{loadEnvFile(fileURLToPath(new URL('./.env',import.meta.url)));}catch(error){if(error.code!=='ENOENT')throw error;}
   const port=Number(process.env.PORT||4173);
   const server=createGameServer();
-  server.listen(port,'127.0.0.1',()=>console.log(`Jurassic Voice: http://localhost:${port}\nOpenAI voice: ${process.env.OPENAI_API_KEY?.trim()?'configured':'not configured (browser voice is available in controls)'}`));
+  server.listen(port,'127.0.0.1',()=>console.log(`Jurassic Whisperer: http://localhost:${port}\nOpenAI voice: ${process.env.OPENAI_API_KEY?.trim()?'configured':'not configured (browser voice is available in controls)'}`));
   for(const signal of ['SIGINT','SIGTERM'])process.once(signal,()=>server.close(()=>process.exit(0)));
 }

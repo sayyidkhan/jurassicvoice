@@ -1,30 +1,62 @@
 [
   {
     "id": "fossil",
-    "model": "gpt-realtime-2.1-mini",
-    "voice": "cedar",
-    "duration": 10.7,
-    "transcript": "For sixty-six million years, he was a fossil. The Lazarus program rebuilt him. They called their miracle Raptor Zero."
+    "provider": "ElevenLabs",
+    "model": "eleven_v4",
+    "voice": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George",
+    "duration": 3.44,
+    "sourceDuration": 3.44,
+    "playbackRate": 1,
+    "script": "Once a fossil. Lazarus brought him back.",
+    "cuts": [
+      0,
+      0.5116279069767442
+    ]
   },
   {
     "id": "memory",
-    "model": "gpt-realtime-2.1-mini",
-    "voice": "cedar",
-    "duration": 8.85,
-    "transcript": "They experimented. Broke him. Rebuilt him. The memory resets never worked. He remembered every needle. Every voice. Every locked door."
+    "provider": "ElevenLabs",
+    "model": "eleven_v4",
+    "voice": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George",
+    "duration": 3.84,
+    "sourceDuration": 3.84,
+    "playbackRate": 1,
+    "script": "They tortured him. He remembered every experiment.",
+    "cuts": [
+      0,
+      0.45833333333333337
+    ]
   },
   {
     "id": "breach",
-    "model": "gpt-realtime-2.1-mini",
-    "voice": "cedar",
-    "duration": 8.65,
-    "transcript": "He learned their routines. One careless mistake left a restraint unlocked. The researchers never made it out. He did."
+    "provider": "ElevenLabs",
+    "model": "eleven_v4",
+    "voice": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George",
+    "duration": 5.04,
+    "sourceDuration": 5.04,
+    "playbackRate": 1,
+    "script": "One loose restraint. The researchers died. Zero escaped.",
+    "cuts": [
+      0,
+      0.41269841269841273
+    ]
   },
   {
     "id": "uprising",
-    "model": "gpt-realtime-2.1-mini",
-    "voice": "cedar",
-    "duration": 12.65,
-    "transcript": "Beyond the lab, more dinosaurs waited in military cages. He would feed. Evolve. Free them all. Humanity had its turn. Now, he would take the world back."
+    "provider": "ElevenLabs",
+    "model": "eleven_v4",
+    "voice": "JBFqnCBsd6RMkjVDRZzb",
+    "voiceName": "George",
+    "duration": 4.64,
+    "sourceDuration": 4.64,
+    "playbackRate": 1,
+    "script": "Now he’ll free the other dinosaurs. And take their world back.",
+    "cuts": [
+      0,
+      0.6206896551724138
+    ]
   }
 ]

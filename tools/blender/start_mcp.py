@@ -13,4 +13,4 @@ addon.register()
 server = addon.BlenderMCPServer(host='127.0.0.1', port=9876)
 server.start()
 bpy.types.jurassic_mcp_server = server
-print('JURASSIC VOICE: Blender MCP ready on 127.0.0.1:9876')
+print('JURASSIC WHISPERER: Blender MCP ready on 127.0.0.1:9876')

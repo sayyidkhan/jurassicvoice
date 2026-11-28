@@ -1,4 +1,4 @@
-"""Original Jurassic Voice assets. Run through npm run art:build with Blender MCP open.
+"""Original Jurassic Whisperer assets. Run through npm run art:build with Blender MCP open.
 Metres, +X forward, Z up. Named limb pivots survive the glTF export for runtime animation.
 """
 import bpy
@@ -12,7 +12,7 @@ OUT = ROOT / 'dist/assets/models'
 OUT.mkdir(parents=True, exist_ok=True)
 destination=ROOT/'art/blender/jurassic-dinosaurs.blend'
 if bpy.data.filepath and Path(bpy.data.filepath).resolve()!=destination.resolve():
-    raise RuntimeError('Open the Jurassic Voice art scene or a fresh Blender session before rebuilding assets.')
+    raise RuntimeError('Open the Jurassic Whisperer art scene or a fresh Blender session before rebuilding assets.')
 if not bpy.data.filepath and any(o.name not in ['Cube','Camera','Light'] for o in bpy.context.scene.objects):
     raise RuntimeError('The unsaved scene contains custom objects. Save it and use a fresh Blender session.')
 random.seed(27)

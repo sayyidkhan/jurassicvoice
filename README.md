@@ -8,6 +8,12 @@ Play as Raptor Zero, a resurrected dinosaur who escapes into the coastal city of
 
 [See the gameplay gallery](#gameplay-screenshots)
 
+## Video demo
+
+[![Watch the Jurassic Whisperer demo on YouTube](https://i.ytimg.com/vi/1wOR8OlkKj4/hqdefault.jpg)](https://www.youtube.com/watch?v=1wOR8OlkKj4)
+
+[Watch on YouTube](https://www.youtube.com/watch?v=1wOR8OlkKj4)
+
 ## Hackathon submission
 
 > Jurassic Whisperer explores how natural speech can serve as a control surface for an action game. Say “go right,” “dodge,” “raid,” or “switch to T. rex.” OpenAI Realtime turns speech into structured game commands, and the browser checks each command against the same rules used by keyboard and touch. In a six-stage survival campaign, players guide an escaped raptor through a destructible 3D city, rescue two playable dinosaurs, and survive a final counterattack to unlock Endless Rampage.

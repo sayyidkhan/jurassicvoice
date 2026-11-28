@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import {createGame,action,update,biteDamage,biteMultiplier,RAGE} from '../dist/core.js';
 function arena(){const g=createGame(9);g.buildings=[];g.props=[];g.bases=[];g.enemies=[];g.pickups=[];g.spawnClock=9999;return g;}
 function advance(g,seconds){for(let i=0;i<Math.ceil(seconds/.05);i++)update(g,.05);}
-function trigger(g){for(let i=0;i<3;i++){assert.equal(action(g,'roar'),true);if(i<2)advance(g,8.05);}}
+function trigger(g){for(let i=0;i<3;i++){assert.equal(action(g,'roar'),true);if(i<2)advance(g,1);}}
+test('roar is blocked before one second and ready again at one second',()=>{
+ const g=arena();assert.equal(action(g,'roar'),true);
+ advance(g,.95);assert.equal(action(g,'roar'),false);assert.equal(g.player.rageCharges,1);
+ advance(g,.05);assert.equal(action(g,'roar'),true);assert.equal(g.player.rageCharges,2);
+});
 test('roar boosts actual bite damage, cannot stack during cooldown, and expires',()=>{
  const g=arena(),p=g.player;assert.equal(biteDamage(g),30);action(g,'roar');assert.equal(biteDamage(g),45);assert.equal(p.rageCharges,1);assert.equal(action(g,'roar'),false);assert.equal(p.rageCharges,1);
  g.enemies=[{x:p.x+30,y:p.y,hp:100,maxHp:100,tier:1,base:-1,cd:99,fear:3}];action(g,'attack');assert.equal(g.enemies[0].hp,55);

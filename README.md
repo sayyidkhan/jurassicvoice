@@ -70,7 +70,7 @@ Threat rises with time and score, bringing police, infantry, and elite military 
 
 ### Roar and berserk
 
-Say **“roar”**, press **R**, or use the roar button. Every successful roar frightens nearby enemies and grants **1.5× bite damage for 8 seconds**. Roaring has an 8-second cooldown. Three successful roars fill the rage meter and trigger a **2-second face close-up**, glowing fierce eyes, and a bulkier body. Combat, hunger, and campaign timers freeze during the transformation.
+Say **“roar”**, press **R**, or use the roar button. Every successful roar frightens nearby enemies and grants **1.5× bite damage for 8 seconds**. Roaring has a 1-second cooldown. Three successful roars fill the rage meter and trigger a **2-second face close-up**, glowing fierce eyes, and a bulkier body. Combat, hunger, and campaign timers freeze during the transformation.
 
 Berserk grants **10× normal bite damage for 10 gameplay seconds**, including species and evolution bonuses. Further roars cannot extend it. Afterward, a **30-second recovery** prevents building rage; roars still grant their normal bite boost. The HUD shows charges, the active multiplier, and remaining time. Pausing freezes these timers. Reduced motion keeps the transformation effects and title without the camera zoom.
 

@@ -122,7 +122,7 @@ export function action(g,type,argument){
   }
   if(type==='roar'){
     if(p.roarCd>0){emit(g,`Roar ready in ${Math.ceil(p.roarCd)}s`);return false;}
-    p.roarCd=8;
+    p.roarCd=1;
     if(p.berserkTime<=0){p.biteBoostTime=RAGE.boostSeconds;if(p.berserkCooldown<=0)p.rageCharges++;}
     if(p.rageCharges>=RAGE.roars){p.rageCharges=0;p.berserkTime=RAGE.activeSeconds;p.berserkIntro=RAGE.cinematicSeconds;p.biteBoostTime=0;p.moving=false;p.sprinting=false;p.dodgeTime=0;feedback(g,'berserk');}
     g.enemies.forEach(e=>{if(distance(p,e)<280)e.fear=3;});g.particles.push({x:p.x,y:p.y,life:1,ring:true,color:'#c7f56c'});feedback(g,'roar');emit(g,p.berserkIntro>0?'BERSERK · 10× bite damage for 10 seconds!':`ROAR · 1.5× bite power · ${p.berserkCooldown>0?'Berserk recovering':p.berserkTime>0?'Berserk active':p.rageCharges+' / '+RAGE.roars+' rage'}`);return true;

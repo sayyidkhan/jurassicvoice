@@ -212,18 +212,21 @@ function executeVoiceCommand(command){
 }
 function handleVoice(text){$('#transcript').textContent='“'+text+'”';$('#menuVoiceFeedback').textContent='Heard: “'+text+'”';const command=parseCommand(text);if(!command){if($('#voiceTutorial').open)$('#tutorialFeedback').textContent='Not recognized yet. Try saying “'+(voicePractice.next?.phrase||'start game')+'”.';$('#menuVoiceFeedback').textContent='Try “start game”, “show objectives”, “help”, or “go back”.';showToast('Try “go north”, “stop”, “attack”, “eat”, “dodge”, or “roar”.');return;}return handleCommand(command);}
 function voiceState(state,error){
-  $('#tutorialVoiceStatus').textContent=state==='listening'?'LISTENING':state==='connecting'?'CONNECTING':state==='error'?'DISCONNECTED':'OFFLINE';
+  const active=state==='listening',connecting=state==='connecting',signIn=state==='sign-in';
+  const signInText='Sign in with ChatGPT to use OpenAI voice, or select Browser speech in the Field Guide.';
+  for(const id of ['voiceSignIn','pauseVoiceSignIn','menuVoiceSignIn','tutorialVoiceSignIn'])$('#'+id).hidden=!signIn;
+  $('#tutorialVoiceStatus').textContent=state==='listening'?'LISTENING':state==='connecting'?'CONNECTING':state==='error'?'DISCONNECTED':signIn?'SIGN-IN REQUIRED':'OFFLINE';
   $('#tutorialMicLabel').textContent=state==='listening'?'MICROPHONE ON':state==='connecting'?'CANCEL CONNECTION':'ENABLE MICROPHONE';
   $('#tutorialMic').setAttribute('aria-pressed',String(state==='listening'));renderVoicePractice();
   if(['error','unsupported'].includes(state))$('#tutorialFeedback').textContent=state==='unsupported'?'Voice is unavailable here. Try Chrome, or continue with keyboard / touch.':voiceEngine==='realtime'?error:'Check microphone permissions and try again, or continue with keyboard / touch.';
-  const active=state==='listening',connecting=state==='connecting';
   $('#menuMicLabel').textContent=active?'MENU VOICE ACTIVE':connecting?'CANCEL CONNECTION':'ENABLE MENU VOICE';$('#menuMic').setAttribute('aria-label',active?'Disable menu voice controls':connecting?'Cancel voice connection':'Enable menu voice controls');$('#menuMic').setAttribute('aria-pressed',String(active));
-  $('#menuVoiceStatus').textContent=active?'LISTENING':connecting?'CONNECTING':state==='error'?'ERROR':'OFF';
+  $('#menuVoiceStatus').textContent=active?'LISTENING':connecting?'CONNECTING':state==='error'?'ERROR':signIn?'SIGN-IN REQUIRED':'OFF';
   $('#menuVoiceFeedback').textContent=active?'Listening. Say “start game” when you’re ready.':connecting?'Connecting your microphone…':state==='error'?(voiceEngine==='realtime'?error:'Microphone unavailable. Check browser permissions or try again.'):state==='unsupported'?'Voice is unavailable in this browser. Try Chrome.':'Enable your microphone once to command the menu.';document.body.classList.toggle('listening',active);
   $('#micLabel').textContent=active?'VOICE ACTIVE':connecting?'CANCEL':'VOICE CONTROL';$('#mic').setAttribute('aria-label',active?'Disable voice controls':connecting?'Cancel voice connection':'Enable voice controls');
-  $('#voiceStatus').textContent=active?'LISTENING':connecting?'CONNECTING':'OFFLINE';$('#pauseVoiceState').textContent=active?'DISCONNECT':connecting?'CANCEL':'CONNECT';if(!active){input.voice=null;input.voiceSprint=false;}
+  $('#voiceStatus').textContent=active?'LISTENING':connecting?'CONNECTING':signIn?'SIGN-IN REQUIRED':'OFFLINE';$('#pauseVoiceState').textContent=active?'DISCONNECT':connecting?'CANCEL':signIn?'SIGN-IN REQUIRED':'CONNECT';if(!active){input.voice=null;input.voiceSprint=false;}
   if(active&&resumeAfterVoiceConnect){resumeAfterVoiceConnect=false;if(!document.hidden&&!document.querySelector('dialog[open]'))setPaused(false);}
-  if(['off','error','unsupported'].includes(state)){const wasConnecting=resumeAfterVoiceConnect;resumeAfterVoiceConnect=false;if(wasConnecting&&started&&!g.dead)setPaused(state!=='off');}
+  if(['off','error','unsupported','sign-in'].includes(state)){const wasConnecting=resumeAfterVoiceConnect;resumeAfterVoiceConnect=false;if(wasConnecting&&started&&!g.dead)setPaused(state!=='off'&&!signIn);}
+  if(signIn){$('#tutorialFeedback').textContent=signInText;$('#menuVoiceFeedback').textContent=signInText;showToast(signInText);}
   if(state==='unsupported')showToast('Voice is unavailable in this browser. Try Chrome or use keyboard / touch.');
   if(state==='error'){$('#voiceStatus').textContent='DISCONNECTED';showToast(voiceEngine==='realtime'?error:['not-allowed','service-not-allowed'].includes(error)?'Microphone access denied. Allow it in browser settings.':`Voice disconnected (${error}). Try again.`);}
 }

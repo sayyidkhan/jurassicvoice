@@ -72,3 +72,5 @@ dialog{color:var(--white);background:linear-gradient(140deg,#172428fa,#0d181cfa)
 @media(max-width:700px){.rage-hud{top:240px;bottom:auto;right:18px;width:165px}}
 .rage-hud{text-shadow:0 1px 5px #000}
 @media(max-width:700px){.rage-hud{width:185px;padding:10px;background:#0b171bd9;border-left:2px solid var(--amber)}.rage-hud>div:first-child{font-size:7px}.rage-hud small{font-size:7px}}
+
+.voice-sign-in{color:var(--amber);font:600 .875rem var(--display);text-underline-offset:3px}.voice-sign-in:not([hidden]){display:block;margin:.45rem 0}

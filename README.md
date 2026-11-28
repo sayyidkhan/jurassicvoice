@@ -185,7 +185,7 @@ Browser speech takes a separate path through `dist/voice.js` and local transcrip
 | `npm test` | Runs the offline Node test suite. WebRTC and upstream API behavior are exercised using test doubles. |
 | `npm run test:realtime` | Runs an opt-in live model smoke test for four text commands with the configured key. The optional `-- --audio go-east.wav stop.wav` arguments exercise spoken commands with mono 24 kHz PCM16 WAV input. Live tests incur API usage. |
 
-For a static build, serve `dist/` at the web root. The included hosting manifest points to that directory. Static hosting supports the full campaign, keyboard and touch, the prologue, and Browser speech where available. OpenAI Realtime needs the two server endpoints as well. The included Node server is designed for local use and binds to loopback with host and origin checks. A public Realtime deployment needs an HTTPS, server-capable host, server-side credentials, and authenticated, rate-limited access to the paid session endpoint.
+The public [Jurassic Whisperer Site](https://jurassic-voice.promptalchemistlabs.chatgpt.site/) is built with `npm run build:site`. A Cloudflare Worker serves signed-in OpenAI Realtime sessions using a server-side key. D1 limits session starts to one every 15 seconds and eight per account per UTC day, with a shared limit of 40 per day. Visitors can use keyboard, touch, or Browser speech without signing in. The local Node server remains on loopback.
 
 [robots.txt](dist/robots.txt) and [llm.txt](dist/llm.txt) are served at `/robots.txt` and `/llm.txt` by both the static output and local server. The crawler rules exclude `/api/`, and the LLM overview points to the repository and implementation.
 

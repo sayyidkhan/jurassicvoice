@@ -18,9 +18,10 @@ export function createRealtimeInput({onCommand,onState,fetchImpl=globalThis.fetc
     try{
       // Check configuration before requesting access to the microphone.
       const configResponse=await fetchImpl('/api/voice-config',{signal:session.abort.signal});
-      if(!configResponse.ok)throw new Error('OpenAI voice needs the game server. Use npm run dev, or choose Browser voice in controls.');
-      const config=await configResponse.json();
-      if(!config.configured)throw new Error('Add your OpenAI API key to .env and restart the game server, or choose Browser voice in controls.');
+      const config=await configResponse.json().catch(()=>null);
+      if(configResponse.status===401&&config?.code==='sign_in_required'){finish(session,'sign-in');return;}
+      if(!configResponse.ok||!config)throw new Error(config?.error||'OpenAI voice is unavailable. Choose Browser speech in the field guide.');
+      if(!config.configured)throw new Error('Add your OpenAI API key to .env and restart the game server, or choose Browser speech in the field guide.');
       if(active!==session)return;
       const stream=await mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
       if(active!==session){stream.getTracks().forEach(track=>track.stop());return;}
@@ -51,7 +52,11 @@ export function createRealtimeInput({onCommand,onState,fetchImpl=globalThis.fetc
       const offer=await pc.createOffer();if(active!==session)return;
       await pc.setLocalDescription(offer);if(active!==session)return;
       const response=await fetchImpl('/api/realtime/session',{method:'POST',headers:{'Content-Type':'application/sdp'},body:pc.localDescription.sdp,signal:session.abort.signal});
-      if(!response.ok){let error;try{error=(await response.json()).error;}catch{}throw new Error(error||'OpenAI voice could not connect. Please try again.');}
+      if(!response.ok){
+        const failure=await response.json().catch(()=>null);
+        if(response.status===401&&failure?.code==='sign_in_required'){finish(session,'sign-in');return;}
+        throw new Error(failure?.error||'OpenAI voice could not connect. Please try again.');
+      }
       const answer=await response.text();if(active!==session)return;
       await pc.setRemoteDescription({type:'answer',sdp:answer});
     }catch(error){if(active===session)finish(session,'error',error.name==='NotAllowedError'?'Microphone permission denied. Allow access in browser settings and try again.':error.name==='NotFoundError'?'No microphone was found. Connect one and try again.':error.message||'Could not start OpenAI voice.');}

@@ -4,16 +4,24 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {loadEnvFile} from 'node:process';
 import {exchangeRealtimeOffer,isVoiceOffer} from './realtime-session.js';
 import {STORY_CHAPTERS} from './dist/story-data.js';
+import {CAT_LINES} from './dist/cat-commentary.js';
 
 const assets=new Map([
   ['/','index.html'],['/index.html','index.html'],['/style.css','style.css'],
   ['/robots.txt','robots.txt'],['/llm.txt','llm.txt'],
-  ...['game','core','voice','realtime','commands','renderer3d','controls','audio','story','story-data','story-timing','campaign'].map(name=>[`/${name}.js`,`${name}.js`]),
+  ...['game','core','voice','realtime','commands','renderer3d','controls','audio','story','story-data','story-timing','campaign','cat-commentary'].map(name=>[`/${name}.js`,`${name}.js`]),
 ]);
 for(const name of ['raptor','trike','rex'])assets.set(`/assets/models/${name}.glb`,`assets/models/${name}.glb`);
 for(const name of ['asphalt_02','concrete_wall_003'])for(const map of ['diff','normal','rough'])assets.set(`/assets/textures/${name}_${map}.jpg`,`assets/textures/${name}_${map}.jpg`);
 for(const shot of STORY_CHAPTERS.flatMap(chapter=>chapter.shots))for(const path of [shot.image,shot.animation,shot.video])assets.set(`/assets/story/${path}`,`assets/story/${path}`);
 for(const name of ['fossil','memory','breach','uprising','darkness-is-coming','raptor-roar'])assets.set(`/assets/story/${name}.mp3`,`assets/story/${name}.mp3`);
+assets.set('/assets/tutorial/voice-guide.mp3','assets/tutorial/voice-guide.mp3');
+assets.set('/assets/cat/coach.jpg','assets/cat/coach.jpg');
+assets.set('/assets/cat/credits.txt','assets/cat/credits.txt');
+for(const key of Object.keys(CAT_LINES))for(const ext of ['mp3','gif','jpg']){
+  const path=`assets/cat/${key}.${ext}`;
+  assets.set(`/${path}`,path);
+}
 const contentTypes={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',txt:'text/plain; charset=utf-8',glb:'model/gltf-binary',jpg:'image/jpeg',png:'image/png',mp3:'audio/mpeg',gif:'image/gif',mp4:'video/mp4'};
 
 export function createGameServer({apiKey=process.env.OPENAI_API_KEY||'',model=process.env.OPENAI_REALTIME_MODEL||'gpt-realtime-2.1-mini',fetchImpl=fetch}={}){

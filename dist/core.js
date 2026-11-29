@@ -1,5 +1,5 @@
 import {createCampaign,siteUnlocked,ASSAULT_SECONDS} from './campaign.js';
-import {parseMenuCommand} from './commands.js';
+import {parseMenuCommand,spokenDirection} from './commands.js';
 export const SIZE = 2400;
 export const RAGE={roars:3,roarBoost:1.5,boostSeconds:8,multiplier:10,activeSeconds:10,cooldownSeconds:30,cinematicSeconds:2};
 export function biteMultiplier(g){return g.player.berserkTime>0?RAGE.multiplier:g.player.biteBoostTime>0?RAGE.roarBoost:1;}
@@ -14,6 +14,8 @@ export const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 export function parseCommand(raw) {
   const menu=parseMenuCommand(raw);if(menu)return menu;
   const s=raw.toLowerCase().replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+  if(/^(?:please )?(?:stop|quit) (?:biting|attacking)(?: please)?$/.test(s))return {type:'stop_biting'};
+  if(/^(?:please )?(?:(?:keep|start) (?:biting|attacking)|(?:bite|attack) repeatedly)(?: please)?$/.test(s))return {type:'start_biting'};
   if (/\b(stop|stay|halt)\b/.test(s)) return {type:'stop'};
   if (/\b(resume)\b/.test(s)) return {type:'resume'};
   if (/\b(pause)\b/.test(s)) return {type:'pause'};
@@ -22,12 +24,11 @@ export function parseCommand(raw) {
   if (/\b(eat|feed|food|raid|rescue|free|interact)\b/.test(s)) return {type:'interact'};
   if (/\b(roar|rawr|scare)\b/.test(s)) return {type:'roar'};
   if (/\b(dodge|dash|evade)\b/.test(s)) return {type:'dodge'};
-  if (/\b(sprint|run faster)\b/.test(s)) return {type:'sprint'};
-  if (/\b(walk|slow down)\b/.test(s)) return {type:'walk'};
-  if (/\b(north|up|forward)\b/.test(s)) return {type:'move',direction:'up'};
-  if (/\b(south|down|back|backward)\b/.test(s)) return {type:'move',direction:'down'};
-  if (/\b(east|right)\b/.test(s)) return {type:'move',direction:'right'};
-  if (/\b(west|left)\b/.test(s)) return {type:'move',direction:'left'};
+  if (/\bslow down\b/.test(s)) return {type:'walk'};
+  const pace=/\bcreep\b/.test(s)?'creep':/\b(run|sprint)\b/.test(s)?'sprint':/\bwalk\b/.test(s)?'walk':null;
+  const direction=spokenDirection(s);
+  if(direction)return pace?{type:'move',direction,pace}:{type:'move',direction};
+  if(pace)return {type:pace};
   // An action with a named target ("rescue triceratops") is not a species switch.
   if (/\b(triceratops|trike)\b/.test(s)) return {type:'switch',species:'trike'};
   if (/\b(t rex|tyrannosaurus|rex)\b/.test(s)) return {type:'switch',species:'rex'};

@@ -245,10 +245,23 @@ export function createCityRenderer(canvas){
     return {source:b,object:g,structure,rubble,marker,h,w,d,bounds,litWindows,occluded:false};
   }
   const fierceEyeColor=new THREE.Color('#e81808');
-  function dinosaur(species){
+  const berserkRed=new THREE.Color('#ef160d');
+  function dinosaur(species,playable=false){
     const g=new THREE.Group();
     if(modelCache[species])g.add(modelCache[species].clone(true));
     g.userData.eyes=[];g.traverse(o=>{if(o.isMesh&&o.material?.name?.startsWith('Amber iris')){o.material=o.material.clone();o.userData.eyeScale=o.scale.clone();o.userData.eyeColor=o.material.color.clone();g.userData.eyes.push(o);}});
+    if(playable){
+      // The cached model and captives share materials. Give only the player
+      // a local copy per body material, retaining the original scale textures.
+      const body=new Map();
+      g.traverse(o=>{
+        if(!o.isMesh||!o.material.isMeshStandardMaterial||o.userData.eyeColor)return;
+        const original=o.material;
+        if(!body.has(original)){const local=original.clone();lightStreets(local);body.set(original,local);}
+        o.material=body.get(original);
+      });
+      g.userData.bodyMaterials=body;
+    }
     g.userData.joints={};g.traverse(o=>{for(const name of ['hip_L','hip_R','shin_L','shin_R','arm_L','arm_R','tail','head','jaw'])if(o.name.startsWith(name))g.userData.joints[name]=o;});
     return g;
   }
@@ -371,11 +384,16 @@ export function createCityRenderer(canvas){
     if(g!==currentGame)build(g);
     if(!paused&&!g.dead){phase+=dt;gaitPhase+=dt*(g.player.sprinting?1.45:1);}
     const p=g.player,px=p.x*S,pz=p.y*S;
-    if(playerSpecies!==p.species&&modelsReady){if(player){for(const eye of player.userData.eyes)eye.material.dispose();dynamics.remove(player);}player=dinosaur(p.species);dynamics.add(player);playerSpecies=p.species;}
+    if(playerSpecies!==p.species&&modelsReady){if(player){for(const eye of player.userData.eyes)eye.material.dispose();for(const local of player.userData.bodyMaterials.values())local.dispose();dynamics.remove(player);}player=dinosaur(p.species,true);dynamics.add(player);playerSpecies=p.species;}
     if(player){
       const size=1+Math.min(p.evolution,8)*.045;
       const power=p.berserkTime>0?1:0;player.userData.rageBlend=THREE.MathUtils.lerp(player.userData.rageBlend||0,power,Math.min(1,dt*7));
       const bulk=player.userData.rageBlend;player.scale.set(size*(1+bulk*.09),size*(1+bulk*.17),size*(1+bulk*.34));
+      for(const [original,local] of player.userData.bodyMaterials){
+        local.color.copy(original.color).lerp(berserkRed,bulk*.5);
+        local.emissive.copy(original.emissive).lerp(berserkRed,bulk);
+        local.emissiveIntensity=THREE.MathUtils.lerp(original.emissiveIntensity,.85,bulk);
+      }
       for(const eye of player.userData.eyes){eye.material.color.copy(eye.userData.eyeColor).lerp(fierceEyeColor,bulk);eye.material.emissive.copy(fierceEyeColor);eye.material.emissiveIntensity=bulk*1.5;eye.scale.copy(eye.userData.eyeScale);eye.scale.y*=1-bulk*.22;}
 
       const bounce=reducedMotion?0:p.dodgeTime>0?Math.sin(p.dodgeTime/.24*Math.PI)*.26:p.moving?Math.abs(Math.sin(gaitPhase*12))*.06:Math.sin(phase*1.5)*.012;

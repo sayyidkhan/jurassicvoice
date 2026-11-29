@@ -23,7 +23,8 @@ test('final browser speech can open title objectives, close them, and start the 
   const h=setup();let recognition;
   class Recognition{constructor(){recognition=this;}start(){this.onstart();}abort(){}}
   const voice=createVoiceInput({SpeechRecognition:Recognition,onState(){},onTranscript:text=>h.route(parseCommand(text))});voice.start();
-  const say=(text,isFinal=true)=>recognition.onresult({resultIndex:0,results:[Object.assign([{transcript:text}],{isFinal})]});
+  const confirmed=[];
+  const say=(text,isFinal=true)=>{const result=Object.assign([{transcript:text}],{isFinal});recognition.onresult({resultIndex:confirmed.length,results:[...confirmed,result]});if(isFinal)confirmed.push(result);};
   say('start game',false);assert.deepEqual(h.calls,[]);
   say('show objectives');h.state.panel=true;say('start game');say('go back');h.state.panel=false;say('start game');
   assert.deepEqual(h.calls,['show_objectives','close_menu','start_game']);
@@ -36,6 +37,22 @@ test('start and replay narration cannot reset an active run or bypass loading',(
   assert.deepEqual(h.calls,[]);
   assert.equal(h.route({type:'show_objectives'}).accepted,true);
   assert.equal(h.route({type:'attack'}),null,'Gameplay remains handled by the game rules');
+});
+test('only valid menu commands reach the selection feedback before acting',()=>{
+  const state={title:true,ready:false},selected=[],actions=[];
+  const route=createMenuController({
+    getState:()=>state,
+    actions:{start_game:()=>actions.push('started')},
+    activate:(action,command)=>selected.push({action,command}),
+  });
+  assert.equal(route(parseCommand('enter the city')).accepted,false);
+  assert.equal(selected.length,0);
+  state.ready=true;
+  assert.equal(route(parseCommand('enter the city')).accepted,true);
+  assert.equal(selected[0].command.type,'start_game');
+  assert.deepEqual(actions,[]);
+  selected[0].action();
+  assert.deepEqual(actions,['started']);
 });
 test('story and victory block menu actions while microphone disconnect stays available',()=>{
   for(const mode of ['story','victory']){
@@ -68,6 +85,7 @@ test('voice practice highlights exact recognized commands, counts each once, and
   const {createVoicePractice,voiceCommandKey}=await import('../dist/commands.js');const p=createVoicePractice();
   assert.equal(p.next.phrase,'Go forward');
   p.record(parseCommand('go left'));assert.equal(p.completed.length,0,'Other directions do not complete forward');
+  assert.equal(p.record(parseCommand('stop')),false,'Later cards wait for their turn');
   assert.equal(voiceCommandKey(normalizeCommand({action:'move',direction:'north'})),'move:up');
   p.record(parseCommand('go forward'));p.record(parseCommand('go north'));
   assert.deepEqual(p.completed,['move:up']);assert.equal(p.next.phrase,'Stop');
@@ -82,4 +100,17 @@ test('in-game voice suggestions follow nearby food, cages and available DNA',asy
   assert.equal(voiceSuggestions({near:{type:'base',target:{cageHp:0}}})[2].phrase,'Rescue');
   assert.equal(voiceSuggestions({near:{type:'base',target:{cageHp:100}}})[2].phrase,'Attack');
   assert.equal(voiceSuggestions({dna:3})[2].phrase,'Evolve');
+});
+test('tapping the current card advances practice without recording a voice match',async()=>{
+  const {createVoicePractice}=await import('../dist/commands.js');
+  const practice=createVoicePractice();
+  assert.equal(practice.tryCard('attack'),false);
+  assert.equal(practice.tryCard('move:up'),true);
+  assert.equal(practice.method('move:up'),'click');
+  assert.equal(practice.next.key,'stop');
+  assert.equal(practice.record(parseCommand('stop')),true);
+  assert.equal(practice.method('stop'),'voice');
+  assert.equal(practice.tryCard('attack'),true);
+  assert.equal(practice.next,undefined);
+  practice.reset();assert.equal(practice.method('move:up'),undefined);
 });

@@ -27,6 +27,15 @@ function setup({configured=true,mediaPromise,configResponse,sessionResponse}={})
   return {voice,states,commands,tracks,requests,stream,get pc(){return pc;},get micRequests(){return micRequests;}};
 }
 
+test('narration disables Realtime audio and command delivery without replacing its connection',async()=>{
+  const h=setup();h.voice.setInputMuted(true);await h.voice.start();const peer=h.pc;
+  assert.equal(h.tracks[0].enabled,false);
+  peer.channel.onmessage({data:JSON.stringify(result({action:'move',direction:'north'},'narrator'))});
+  assert.deepEqual(h.commands,[]);
+  h.voice.setInputMuted(false);assert.equal(h.pc,peer);assert.equal(h.tracks[0].enabled,true);
+  peer.channel.onmessage({data:JSON.stringify(result({action:'move',direction:'north'},'player'))});
+  assert.deepEqual(h.commands,[{type:'move',direction:'up'}]);h.voice.stop();
+});
 test('Realtime command validation only accepts known game actions and parameters',()=>{
   assert.deepEqual(normalizeCommand({action:'move',direction:'east'}),{type:'move',direction:'right'});
   assert.deepEqual(normalizeCommand({action:'switch',species:'rex'}),{type:'switch',species:'rex'});
@@ -48,6 +57,17 @@ test('Realtime connects, dispatches completed commands once, and returns tool fe
 });
 test('missing server configuration is reported before opening the microphone',async()=>{
   const h=setup({configured:false});await h.voice.start();assert.equal(h.voice.state,'error');assert.equal(h.micRequests,0);assert.equal(h.requests.length,1);
+});
+test('a completed tool item moves immediately; the response summary does not replay it',async()=>{
+  const h=setup();await h.voice.start();
+  const send=message=>h.pc.channel.onmessage({data:JSON.stringify(message)});
+  const summary=result({action:'move',direction:'north'}),item=summary.response.output[0];
+  send({type:'response.output_item.done',item:{...item,status:'incomplete'}});
+  assert.deepEqual(h.commands,[]);
+  send({type:'response.output_item.done',item:{...item,status:'completed'}});
+  assert.deepEqual(h.commands,[{type:'move',direction:'up'}]);
+  send(summary);assert.equal(h.commands.length,1);assert.equal(h.pc.channel.sent.length,1);
+  h.voice.stop();
 });
 test('Realtime dispatches menu actions once through the same command channel',async()=>{
   const h=setup();await h.voice.start();

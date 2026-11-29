@@ -1,7 +1,7 @@
 import {commandCalls} from './commands.js';
 
-export function createRealtimeInput({onCommand,onState,fetchImpl=globalThis.fetch,mediaDevices=globalThis.navigator?.mediaDevices,PeerConnection=globalThis.RTCPeerConnection,setTimer=setTimeout,clearTimer=clearTimeout}){
-  let active=null,state='off';
+export function createRealtimeInput({onCommand,onState,onActivity=()=>{},fetchImpl=globalThis.fetch,mediaDevices=globalThis.navigator?.mediaDevices,PeerConnection=globalThis.RTCPeerConnection,setTimer=setTimeout,clearTimer=clearTimeout}){
+  let active=null,state='off',inputMuted=false;
   const report=(next,error)=>{state=next;onState(next,error);};
   function release(session){
     session.abort.abort();clearTimer(session.timeout);
@@ -10,6 +10,10 @@ export function createRealtimeInput({onCommand,onState,fetchImpl=globalThis.fetc
   }
   function finish(session,next,error){if(active!==session)return;active=null;release(session);report(next,error);}
   function stop(){if(active){const s=active;active=null;release(s);}report('off');}
+  function setInputMuted(muted){
+    inputMuted=muted;
+    for(const track of active?.stream?.getTracks()||[])track.enabled=!muted;
+  }
   async function start(){
     if(active)return;
     if(!mediaDevices?.getUserMedia||!PeerConnection){report('unsupported');return;}
@@ -26,7 +30,10 @@ export function createRealtimeInput({onCommand,onState,fetchImpl=globalThis.fetc
       const stream=await mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
       if(active!==session){stream.getTracks().forEach(track=>track.stop());return;}
       session.stream=stream;
-      for(const track of stream.getTracks())track.onended=()=>finish(session,'error','Microphone disconnected. Enable voice to reconnect.');
+      for(const track of stream.getTracks()){
+        track.enabled=!inputMuted;
+        track.onended=()=>finish(session,'error','Microphone disconnected. Enable voice to reconnect.');
+      }
       const pc=new PeerConnection();session.pc=pc;
       for(const track of stream.getTracks())pc.addTrack(track,stream);
       const channel=pc.createDataChannel('oai-events');session.channel=channel;
@@ -36,13 +43,17 @@ export function createRealtimeInput({onCommand,onState,fetchImpl=globalThis.fetc
         if(message.type==='session.created'){clearTimer(session.timeout);report('listening');return;}
         if(message.type==='error'){finish(session,'error','OpenAI voice reported a session error. Reconnect to try again.');return;}
         if(state!=='listening')return;
+        if(message.type==='input_audio_buffer.speech_started'){if(!inputMuted)onActivity('hearing');return;}
+        if(message.type==='input_audio_buffer.speech_stopped'){if(!inputMuted)onActivity('processing');return;}
         if(message.type==='response.done'&&message.response?.status==='failed'){finish(session,'error','OpenAI could not process that command. Check project usage limits and reconnect.');return;}
         for(const call of commandCalls(message)){
+          if(active!==session)break;
           if(session.seen.has(call.callId))continue;
           session.seen.add(call.callId);
           if(session.seen.size>1000)session.seen.delete(session.seen.values().next().value);
           let result={accepted:false,reason:'Invalid command'};
-          if(call.command){try{result=onCommand(call.command)||{accepted:true};}catch{result={accepted:false,reason:'Game could not execute the command'};}}
+          if(inputMuted)result={accepted:false,reason:'Voice input is paused during narration.'};
+          else if(call.command){try{result=onCommand(call.command)||{accepted:true};}catch{result={accepted:false,reason:'Game could not execute the command'};}}
           if(active===session&&channel.readyState==='open')channel.send(JSON.stringify({type:'conversation.item.create',item:{type:'function_call_output',call_id:call.callId,output:JSON.stringify(result)}}));
         }
       };
@@ -61,5 +72,5 @@ export function createRealtimeInput({onCommand,onState,fetchImpl=globalThis.fetc
       await pc.setRemoteDescription({type:'answer',sdp:answer});
     }catch(error){if(active===session)finish(session,'error',error.name==='NotAllowedError'?'Microphone permission denied. Allow access in browser settings and try again.':error.name==='NotFoundError'?'No microphone was found. Connect one and try again.':error.message||'Could not start OpenAI voice.');}
   }
-  return {start,stop,toggle(){return active?stop():start();},get state(){return state;}};
+  return {start,stop,setInputMuted,toggle(){return active?stop():start();},get state(){return state;}};
 }

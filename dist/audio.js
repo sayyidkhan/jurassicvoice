@@ -12,6 +12,8 @@ export function createGameAudio(){
     const source=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();source.buffer=buffer;filter.type='lowpass';filter.frequency.value=frequency;gain.gain.value=volume;source.connect(filter);filter.connect(gain);gain.connect(master);source.start();source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};
   }
   return {unlock,setEnabled(value){enabled=value;if(master)master.gain.value=value?.17:0;},play(type){
+    if(type==='countdown')tone(390,350,.13,.44);
+    if(type==='countdownStart')tone(530,720,.25,.48);
     if(type==='attack')noise(.13,1100,.28);
     if(['hit','impact'].includes(type)){tone(115,40,.16,.5);noise(.08,1700,.5);}
     if(type==='damage'){tone(72,35,.22,.4);noise(.12,700,.3);}

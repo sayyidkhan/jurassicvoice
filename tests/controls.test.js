@@ -23,8 +23,8 @@ test('pausing or stopping clears held attacks, queued attacks, movement and spri
   state.clear();assert.deepEqual(state.axes(0),{x:0,y:0});assert.equal(state.keys.size,0);assert.equal(state.attackHeld,false);assert.equal(state.attackUntil,0);assert.equal(state.sprintToggle,false);assert.equal(state.voiceSprint,false);
 });
 test('manual movement cancels voice movement, and an expired voice lease cannot keep running',()=>{
-  const state=createInputState();state.voice={x:0,y:1};state.voiceUntil=100;assert.deepEqual(state.axes(50),{x:0,y:1});assert.deepEqual(state.axes(101),{x:0,y:0});
-  state.voice={x:1,y:0};state.voiceUntil=300;state.keys.add('KeyW');state.manual();assert.deepEqual(state.axes(110),{x:0,y:1});
+  const state=createInputState();state.steer(parseCommand('forward'),0,2);assert.deepEqual(state.axes(500),{x:0,y:1});assert.deepEqual(state.axes(2000),{x:0,y:0});
+  state.steer(parseCommand('right'),2100,0);state.keys.add('KeyW');state.manual();assert.deepEqual(state.axes(2200),{x:0,y:1});
 });
 test('sprinting is faster, consumes stamina, and cannot stutter-sprint after exhaustion',()=>{
   const walk=arena(),sprint=arena(),x=walk.player.x;update(walk,.05,{x:1,y:0});update(sprint,.05,{x:1,y:0,sprint:true});assert.ok(sprint.player.x-x>(walk.player.x-x)*1.5);assert.ok(sprint.player.stamina<100);
@@ -43,4 +43,60 @@ test('melee assistance faces a visible nearby enemy and cannot hit through a bui
 });
 test('new voice movement assists are recognized and validated',()=>{
   for(const name of ['sprint','walk','dodge']){assert.deepEqual(parseCommand(name),{type:name});assert.deepEqual(normalizeCommand({action:name}),{type:name});}
+});
+test('voice distinguishes a single bite, a held bite, a release, and a full stop',()=>{
+  for(const [phrase,type] of [['bite','attack'],['keep biting','start_biting'],['keep attacking','start_biting'],['stop biting','stop_biting'],['stop attacking','stop_biting'],['stop','stop'],['stop listening','disable_voice']]){
+    assert.deepEqual(parseCommand(phrase),{type});assert.deepEqual(normalizeCommand({action:type}),{type});
+  }
+});
+test('holding bite uses normal attack cooldowns and releasing it leaves steering and manual attack alone',()=>{
+  const g=arena(),s=createInputState();s.steer(parseCommand('left'),0,0);s.voiceAttackHeld=true;
+  const bites=[];
+  for(let ms=0;ms<=1000;ms+=50){if(s.wantsAttack(ms)&&action(g,'attack'))bites.push(ms);update(g,.05);}
+  assert.ok(bites.length>=2);assert.ok(bites[1]-bites[0]>=420);
+  s.voiceAttackHeld=false;assert.equal(s.wantsAttack(1000),false);assert.deepEqual(s.axes(1000),{x:-1,y:0});
+  s.keys.add('Space');s.voiceAttackHeld=true;s.releaseVoice();assert.equal(s.wantsAttack(1050),true);
+  s.keys.clear();assert.equal(s.wantsAttack(1050),false);
+  s.voiceAttackHeld=true;s.clear();assert.equal(s.wantsAttack(1100),false);
+});
+test('both engines express pace and direction as one move',()=>{
+  for(const [phrase,direction,pace] of [['run left','west','sprint'],['walk forward','north','walk'],['sprint backwards','south','sprint']]){
+    const command=parseCommand(phrase);
+    assert.deepEqual(command,normalizeCommand({action:'move',direction,pace}));
+    assert.equal(command.pace,pace);
+  }
+  assert.deepEqual(parseCommand('slow down'),{type:'walk'});
+  assert.equal(normalizeCommand({action:'move',direction:'west',pace:'fast'}),null);
+  assert.equal(normalizeCommand({action:'attack',pace:'walk'}),null);
+});
+test('voice steering retains a requested pace across turns until canceled or timed out',()=>{
+  const state=createInputState();state.voiceSprint=true;
+  assert.deepEqual(state.axes(10),{x:0,y:0});
+  state.steer(parseCommand('forward'),20,0);
+  assert.deepEqual(state.axes(10000),{x:0,y:1});assert.equal(state.voiceSprint,true);
+  state.steer(parseCommand('left'),11000,0);
+  assert.deepEqual(state.axes(12000),{x:-1,y:0});assert.equal(state.voiceSprint,true);
+  state.steer(parseCommand('walk right'),13000,0);
+  assert.deepEqual(state.axes(13200),{x:1,y:0});assert.equal(state.voiceSprint,false);
+  state.manual();assert.deepEqual(state.axes(13201),{x:0,y:0});
+  state.steer(parseCommand('run forward'),14000,2);
+  assert.deepEqual(state.axes(15999),{x:0,y:1});assert.equal(state.voiceSprint,true);
+  assert.deepEqual(state.axes(16000),{x:0,y:0});assert.equal(state.voiceSprint,false);
+});
+test('spoken diagonals share the Realtime heading and ease through a turn independently of frame rate',()=>{
+  for(const [phrase,heading] of [['forward right','northeast'],['north west','northwest'],['back-left','southwest'],['southeast','southeast']]){
+    assert.deepEqual(parseCommand(phrase),normalizeCommand({action:'move',direction:heading}));
+  }
+  function turn(frameMs){
+    const s=createInputState();s.steer(parseCommand('forward'),0,0);
+    assert.ok(s.axes(20).y>0&&s.axes(20).y<1);
+    s.steer(parseCommand('forward right'),200,0);
+    for(let t=200;t<270;t+=frameMs)s.axes(t);
+    const mid=s.axes(270);assert.ok(mid.x>0&&mid.x<Math.SQRT1_2&&mid.y>Math.SQRT1_2);
+    const end=s.axes(500);close(end.x,end.y);close(Math.hypot(end.x,end.y),1);
+    s.setVoicePace('creep',510);const fine=s.axes(700);close(Math.hypot(fine.x,fine.y),.4);
+    s.steer(parseCommand('left'),710,0);close(s.axes(900).x,-.4);
+    s.clear();assert.deepEqual(s.axes(901),{x:0,y:0});return mid;
+  }
+  assert.deepEqual(turn(7),turn(33));
 });

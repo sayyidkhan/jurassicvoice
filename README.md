@@ -86,9 +86,9 @@ Berserk grants **10× normal bite damage for 10 gameplay seconds**, including sp
 | --- | --- | --- |
 | Move | WASD or arrows | “Go forward,” “go right,” “go north” |
 | Stop | X | “Stop” |
-| Sprint / walk | Shift, with a hold or toggle setting | “Sprint,” “walk” |
+| Sprint / walk | Shift, with a hold or toggle setting | “Run forward,” “walk right,” “slow down” |
 | Dodge | F, optionally with a movement direction | “Dodge,” “evade” |
-| Attack | Left mouse or Space, hold to repeat | “Attack,” “bite,” “smash” |
+| Attack | Left mouse or Space, hold to repeat | “Bite” once; “keep biting” to repeat while steering; “stop biting” to release |
 | Interact | E near food or an opened cage | “Eat,” “raid,” “rescue” |
 | Roar / evolve | R / Q | “Roar,” “evolve” |
 | Switch species | 1 / 2 / 3 after rescue | “Raptor,” “triceratops,” “T. rex” |
@@ -97,15 +97,25 @@ Berserk grants **10× normal bite damage for 10 gameplay seconds**, including sp
 | Toggle microphone | V | — |
 | Pause / resume | Escape | “Pause,” “resume” |
 
-Phone and tablet players use an analog movement joystick, drag to look, and dedicated touch actions. Movement follows the camera heading. A spoken direction lasts three seconds by default, with two- and five-second settings in the Field Guide. Keyboard or touch movement takes over immediately. The HUD offers adjustable camera sensitivity, sound, reduced motion, and a compact mode.
+Phone and tablet players use an analog movement joystick, drag to look, and dedicated touch actions. Voice steers a virtual joystick relative to the camera. For hands-free play, choose **Field Guide → Movement per command → Until stopped**. Say “forward”, then “forward right” to ease into a diagonal. Say “creep” for a light stick (40% walking speed), “walk” for full speed, or “sprint” to run. The pace carries through turns. Say “stop” or press **X** to halt; the movement keys and touch joystick can take over immediately. Timed movement is also available: three seconds by default, or two or five seconds in the Field Guide.
 
 The title screen moves from late afternoon through dusk into night and back over 80 seconds. Streetlamps and shop windows brighten as daylight fades. Starting a run keeps the lighting you see on the menu. Reduced motion uses a fixed dusk scene.
 
 ### Quick voice tutorial
 
+A spoken guide introduces the practice cards. You can skip or replay it. Enable the microphone and wait for **Listening** before saying the highlighted phrase. The tutorial also lets you switch to **Browser speech** or click the gold card to practise without a mic. Starting a new hunt counts down from 3 before the city starts moving.
+
+During play, Browser speech shows its partial transcript and can start steering on short phrases like “left”, “go forward”, or “stop” before the transcript is final. These previews last at most 0.6 seconds; the confirmed command sets the movement duration you chose. Attacks, rescues, and menu actions always wait for confirmation. With Realtime, the voice dock shows **Hearing you** during speech and **Processing** while waiting for a command.
+
 Before each new run, an interactive modal suggests “Go forward,” “Stop,” and “Attack.” Each recognized phrase turns its card green, adds a checkmark, and advances the next suggestion. More commands are available in an expandable section. The simulation stays paused while you read or try commands. Enable the microphone there if needed, say “go forward” then “stop” to check recognition safely, and select **Start the hunt** or say “start game” when ready. **Play with keyboard / touch** continues without a microphone. Reopen it through **Pause → Voice Quick Start**. During play, command chips beside the microphone suggest movement, stopping, and a nearby action such as eating or rescuing. Spoken commands briefly highlight their matching chip; unavailable actions receive an amber indicator. Keyboard actions do not count as recognized speech.
 
+### Cat commentary
+
+The cat coach has nine animated reactions for practice, raids, and major campaign moments. Preview all nine under **Field Guide → Cat GIF gallery**. Its voice lines ship as MP3s and play while the microphone is off. Use **Pause → Reduced motion** for stills, or turn off the in-game cards and clips in **Pause → Cat commentary**. See the [cat GIF credits](dist/assets/cat/credits.txt) for the original clips and their licenses.
+
 ### Voice from the menu
+
+When a supported voice command selects a visible button, its rainbow border confirms the selection. Menu buttons glow briefly before the screen changes.
 
 Enable the microphone once with **Enable Menu Voice** or **V**. Say “start game,” “watch the story,” “show objectives,” “help,” “go back,” or “stop listening.” The menu shows connection status and command feedback. Choose Browser speech in the Field Guide if preferred. Voice stays connected when entering the city; during narrated story playback it disconnects to prevent feedback and reconnects afterward if it was enabled. Hiding the tab cancels reconnection. Menu start commands cannot restart an active run.
 

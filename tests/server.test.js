@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {createGameServer} from '../server.js';
 import {STORY_CHAPTERS} from '../dist/story-data.js';
+import {CAT_LINES,createCatMilestones} from '../dist/cat-commentary.js';
+import {createGame} from '../dist/core.js';
 
 async function serve(t,options){
   const server=createGameServer(options);server.listen(0,'127.0.0.1');await once(server,'listening');
@@ -31,8 +33,29 @@ test('the server serves game assets but never environment files or API keys',asy
   for(const name of ['fossil','memory','breach','uprising','darkness-is-coming','raptor-roar']){
     const narration=await fetch(origin+`/assets/story/${name}.mp3`);assert.equal(narration.status,200);assert.equal(narration.headers.get('Content-Type'),'audio/mpeg');assert.ok((await narration.arrayBuffer()).byteLength>10000);
   }
+  const guide=await fetch(origin+'/assets/tutorial/voice-guide.mp3');assert.equal(guide.status,200);assert.equal(guide.headers.get('Content-Type'),'audio/mpeg');assert.ok((await guide.arrayBuffer()).byteLength>10000);
+  const catImage=await fetch(origin+'/assets/cat/coach.jpg',{method:'HEAD'});
+  assert.equal(catImage.status,200);assert.equal(catImage.headers.get('Content-Type'),'image/jpeg');
+  const credits=await fetch(origin+'/assets/cat/credits.txt');
+  assert.equal(credits.status,200);assert.match(await credits.text(),/Wikimedia Commons/);
+  for(const key of Object.keys(CAT_LINES)){
+    for(const [ext,type] of [['mp3','audio/mpeg'],['gif','image/gif'],['jpg','image/jpeg']]){
+      const path=`/assets/cat/${key}.${ext}`;
+      const response=await fetch(origin+path,{method:'HEAD'});
+      assert.equal(response.status,200,path);assert.equal(response.headers.get('Content-Type'),type);
+    }
+  }
   assert.equal((await fetch(origin+'/assets/models/../../.env')).status,404);
   for(const path of ['/.env','/.env.example','/server.js','/../.env','/%2eenv','/.git/config']){const response=await fetch(origin+path);assert.equal(response.status,404);assert.ok(!(await response.text()).includes(key));}
+});
+test('cat commentary greets milestones once and resets with a new hunt',()=>{
+  const game=createGame(),cat=createCatMilestones();
+  assert.equal(cat.next(game),null);
+  game.raids=1;assert.equal(cat.next(game),'raid');
+  game.raids=2;assert.equal(cat.next(game),null);
+  game.evolutions=1;game.rescued=1;
+  assert.equal(cat.next(game),'rescue');assert.equal(cat.next(game),'evolve');assert.equal(cat.next(game),null);
+  cat.reset();assert.equal(cat.next(createGame()),null);assert.equal(cat.next(game),'rescue');
 });
 test('session relay uses server credentials and the exact configured model',async t=>{
   let captured;const {post}=await serve(t,{apiKey:'test-secret',model:'gpt-realtime-2.1-mini',fetchImpl:async(url,options)=>{captured={url,options};return new Response('v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n');}});

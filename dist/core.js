@@ -76,6 +76,23 @@ export function blocked(g,x,y){return x<15||y<15||x>SIZE-15||y>SIZE-15||g.buildi
 function move(g,o,dx,dy){if(!blocked(g,o.x+dx,o.y))o.x+=dx;if(!blocked(g,o.x,o.y+dy))o.y+=dy;}
 export function emit(g,text){g.events.push(text);}
 function feedback(g,type,detail={}){g.feedback.push({type,...detail});if(g.feedback.length>80)g.feedback.shift();}
+export const ZERO_FORMS=['Pip','Echo Raptor','Rexcaldera','Vox Aegis'];
+export const FORM_REVEALS=[null,{slug:'echo-raptor',reason:'First food store raided.'},{slug:'rexcaldera',reason:'Three DNA vials collected.'},{slug:'vox-aegis',reason:'Both captives freed.'}];
+function powerUp(g){
+  const p=g.player;p.evolution++;p.hp=maxHealth(g);p.stamina=100;p.hunger=Math.min(100,p.hunger+25);
+  g.score+=200;burst(g,p.x,p.y,'#c59aff',30);feedback(g,'evolve');
+}
+function advanceForm(g){
+  switch(g.evolutions){
+    case 0: if(!g.raids)return false; break;
+    case 1: if(g.dna<3)return false;g.dna-=3;break;
+    case 2: if(g.rescued<2)return false;break;
+    default:return false;
+  }
+  g.evolutions++;
+  if(g.evolutions===1)feedback(g,'evolve');else powerUp(g);
+  emit(g,`EVOLVED · ${ZERO_FORMS[g.evolutions]}`);return true;
+}
 export function lineOfSight(g,a,b){
   const samples=Math.max(2,Math.ceil(distance(a,b)/15));
   for(let i=1;i<samples;i++){const t=i/samples;if(blocked(g,a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t))return false;}
@@ -107,14 +124,17 @@ export function action(g,type,argument){
     const ratio=p.hp/maxHealth(g);p.species=argument;p.hp=maxHealth(g)*ratio;emit(g,`${SPECIES[argument].name} selected`);return true;
   }
   if(type==='evolve'){
-    if(g.dna<3){emit(g,'Find 3 purple DNA vials to evolve.');return false;}
-    g.dna-=3;p.evolution++;g.evolutions++;p.hp=maxHealth(g);p.stamina=100;p.hunger=Math.min(100,p.hunger+25);g.score+=200;burst(g,p.x,p.y,'#c59aff',30);feedback(g,'evolve');emit(g,'EVOLVED · More health, stronger attacks, faster movement.');return true;
+    if(advanceForm(g))return true;
+    if(!g.evolutions){emit(g,'Raid a food store for Pip’s first evolution.');return false;}
+    if(g.dna<3){emit(g,'Find 3 purple DNA vials for a DNA upgrade.');return false;}
+    // Spare DNA still buys the usual stat boost without replaying a form reveal.
+    g.dna-=3;powerUp(g);emit(g,'DNA UPGRADE · Health restored and stats increased.');return true;
   }
   if(type==='interact'){
     const item=nearestInteract(g);
     if(!item){emit(g,'Get closer to a food store or a rescue cage.');return false;}
     const b=item.target;
-    if(item.type==='food'){b.raidedAt=g.time;p.hunger=Math.min(100,p.hunger+55);p.hp=Math.min(maxHealth(g),p.hp+20);g.score+=80;g.raids++;burst(g,b.x,b.y,'#c7f56c');feedback(g,'pickup',{value:80});emit(g,`${b.type} raided · +55 food · +20 health`);return true;}
+    if(item.type==='food'){b.raidedAt=g.time;p.hunger=Math.min(100,p.hunger+55);p.hp=Math.min(maxHealth(g),p.hp+20);g.score+=80;g.raids++;burst(g,b.x,b.y,'#c7f56c');feedback(g,'pickup',{value:80});emit(g,`${b.type} raided · +55 food · +20 health`);if(g.evolutions===0)advanceForm(g);return true;}
     if(item.type==='site'){emit(g,!siteUnlocked(g,b)?(b.id==='lazarus'?'Disable all three military relays to expose the core.':'Raid food, evolve, and free both captives first.'):g.enemies.some(e=>e.hp>0&&e.objectiveId===b.id)?'Defeat the site guards before attacking its power unit.':'Attack the power unit to destroy it.');return false;}
     const index=g.bases.indexOf(b);
     if(g.enemies.some(e=>e.base===index&&e.hp>0)){emit(g,'Defeat the base guards before rescuing the dinosaur.');return false;}
@@ -212,7 +232,8 @@ export function update(g,dt,input={x:0,y:0}){
   else if(p.dodgeTime<=0)p.stamina=Math.min(100,p.stamina+dt*20);
   if(p.dodgeTime>0){move(g,p,p.dodgeX*dt*370,p.dodgeY*dt*370);p.dodgeTime=Math.max(0,p.dodgeTime-dt);}
   else if(length>.01){const speed=(SPECIES[p.species].speed+Math.min(40,p.evolution*5))*(p.hunger<15?.75:1)*(p.sprinting?1.65:1)*Math.min(1,length);move(g,p,input.x/length*dt*speed,input.y/length*dt*speed);p.facing=Math.atan2(input.y,input.x);}
-  for(const d of g.pickups)if(!d.taken&&distance(p,d)<32){d.taken=true;g.dna++;g.score+=25;feedback(g,'pickup',{value:25});burst(g,d.x,d.y,'#c59aff',9);emit(g,g.dna>=3?'DNA collected · Evolution available! Say “evolve” or press Q.':'DNA collected · '+g.dna+' / 3 to evolve');}
+  for(const d of g.pickups)if(!d.taken&&distance(p,d)<32){d.taken=true;g.dna++;g.score+=25;feedback(g,'pickup',{value:25});burst(g,d.x,d.y,'#c59aff',9);emit(g,'DNA collected · '+g.dna+' / 3');}
+  if(advanceForm(g))return;
   g.spawnClock-=dt;
   if(g.spawnClock<=0&&!(g.mode==='campaign'&&g.campaign.assaultStarted)){
     g.spawnClock=Math.max(1.4,6-g.level*.5);

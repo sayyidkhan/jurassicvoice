@@ -4,7 +4,7 @@
 
 ## Project
 
-- Start as Raptor Zero. Raid food stores, gather DNA, evolve, and free a triceratops and T. rex to make them playable.
+- Start as Pip, the hatchling. The first food raid unlocks Echo Raptor, three DNA vials unlock Rexcaldera, and rescuing both captives unlocks Vox Aegis. Each step plays a separate skippable animation once per run.
 - The title screen cycles between late afternoon and night. Each run keeps its starting light, and reduced motion selects fixed dusk lighting.
 - Win by disabling three guarded relays, destroying the Lazarus core, and surviving a 90-second counterattack. Victory unlocks Endless Rampage.
 - OpenAI Realtime translates microphone speech into validated game actions such as move, stop, dodge, raid, and switch dinosaur. Keyboard and touch work without credentials. Browser speech is a separate optional voice engine.

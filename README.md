@@ -66,7 +66,7 @@ Follow the gold objective waypoint. Press **M** to open the tactical map and pla
 | Stage | Objective |
 | --- | --- |
 | 1. Survive | Approach a restaurant, supermarket, or butcher and press **E** or say “raid.” Food restores hunger and health. Stores replenish after 25 seconds. |
-| 2. Evolve | Walk over three purple DNA vials, then press **Q** or say “evolve.” Evolution improves health, damage, and movement speed. |
+| 2. Evolve | Start as **Pip**. Raid your first food store to grow into **Echo Raptor**, collect three DNA vials to become **Rexcaldera**, then free both captives to unlock **Vox Aegis**. Each milestone has its own skippable artwork animation; gameplay resumes afterward. Spare DNA still buys stat upgrades with **Q** or “evolve.” |
 | 3. Liberate | Defeat each holding site’s guards, break its cage, then interact to free the captive. Switch between the raptor, triceratops, and T. rex as they unlock. |
 | 4. Retaliate | After both rescues, clear the guards and destroy the power unit at each of the three military relays. |
 | 5. Lazarus | Reach headquarters, defeat its guards, and destroy the exposed Lazarus core. |

@@ -20,6 +20,11 @@ test('the server serves game assets but never environment files or API keys',asy
     const head=await fetch(origin+path,{method:'HEAD'});assert.equal(head.status,200);assert.equal(head.headers.get('Content-Type'),'text/plain; charset=utf-8');assert.equal(await head.text(),'');
   }
   const timing=await fetch(origin+'/story-timing.js');assert.equal(timing.status,200);assert.match(await timing.text(),/STORY_TIMING/);
+  for(const name of ['echo-raptor','rexcaldera','vox-aegis']){
+    const clip=await fetch(`${origin}/assets/evolution/${name}.mp4`,{headers:{Range:'bytes=0-15'}});
+    assert.equal(clip.status,206);assert.equal(clip.headers.get('content-type'),'video/mp4');assert.match(Buffer.from(await clip.arrayBuffer()).toString('ascii'),/ftyp/);
+    assert.equal((await fetch(`${origin}/assets/evolution/${name}.jpg`,{method:'HEAD'})).status,200);
+  }
   const config=await fetch(origin+'/api/voice-config');assert.deepEqual(await config.json(),{configured:true,model:'gpt-realtime-2.1-mini'});
   for(const name of ['raptor','trike','rex']){
     const model=await fetch(origin+`/assets/models/${name}.glb`);assert.equal(model.status,200);assert.equal(model.headers.get('Content-Type'),'model/gltf-binary');

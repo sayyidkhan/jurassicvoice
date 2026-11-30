@@ -47,8 +47,7 @@ test('a normal campaign run raids, evolves, rescues, disables relays, destroys L
   }
   assert.equal(say('eat'),true);
   for(const target of [{x:1150,y:940},{x:940,y:1110},{x:920,y:1270}])walk(target);
-  assert.ok(g.dna>=3);
-  assert.equal(say('evolve'),true);
+  assert.equal(g.evolutions,2,'After the first meal, picking up the third vial triggers Rexcaldera');
   assert.equal(g.player.evolution,1);
   const beforeHealth=maxHealth(g);
   assert.ok(beforeHealth>100);
@@ -73,6 +72,7 @@ test('a normal campaign run raids, evolves, rescues, disables relays, destroys L
     assert.equal(g.player.species,base.species);
   }
   assert.equal(g.rescued,2);
+  tick();assert.equal(g.evolutions,3,'Reuniting the pack unlocks the final form');
   assert.deepEqual(g.unlocked,['raptor','trike','rex']);
   assert.ok(g.score>=1500);
   assert.ok(g.level>=2,'Survival time and chaos increase the threat');

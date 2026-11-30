@@ -386,7 +386,7 @@ export function createCityRenderer(canvas){
     const p=g.player,px=p.x*S,pz=p.y*S;
     if(playerSpecies!==p.species&&modelsReady){if(player){for(const eye of player.userData.eyes)eye.material.dispose();for(const local of player.userData.bodyMaterials.values())local.dispose();dynamics.remove(player);}player=dinosaur(p.species,true);dynamics.add(player);playerSpecies=p.species;}
     if(player){
-      const size=1+Math.min(p.evolution,8)*.045;
+      const size=(started&&p.species==='raptor'&&g.evolutions===0?.58:1)*(1+Math.min(p.evolution,8)*.045);
       const power=p.berserkTime>0?1:0;player.userData.rageBlend=THREE.MathUtils.lerp(player.userData.rageBlend||0,power,Math.min(1,dt*7));
       const bulk=player.userData.rageBlend;player.scale.set(size*(1+bulk*.09),size*(1+bulk*.17),size*(1+bulk*.34));
       for(const [original,local] of player.userData.bodyMaterials){

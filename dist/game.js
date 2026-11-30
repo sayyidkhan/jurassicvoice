@@ -1,5 +1,5 @@
 import {createMenuController,handleTutorialCommand,createVoicePractice,voiceCommandKey,voiceCommandPhrase,voiceSuggestions,previewSteering,directionLabel} from './commands.js';
-import {RAGE,biteMultiplier,SIZE,SPECIES,createGame,update,action,parseCommand,maxHealth,nearestInteract,distance,lineOfSight,continueEndless} from './core.js';
+import {RAGE,biteMultiplier,SIZE,SPECIES,ZERO_FORMS,FORM_REVEALS,createGame,update,action,parseCommand,maxHealth,nearestInteract,distance,lineOfSight,continueEndless} from './core.js';
 import {createVoiceInput} from './voice.js';
 import {createRealtimeInput} from './realtime.js';
 import {createCityRenderer} from './renderer3d.js';
@@ -79,7 +79,48 @@ for(const [selector,key,event]of [['#sensitivity','sensitivity','input'],['#spri
 }
 applySettings();
 function clearInput(){input.clear();lastInput={x:0,y:0};lookPointer=null;stickPointer=null;$('#joystickKnob').style.transform='';$('#joystick').classList.remove('joystick-active');}
-function running(){return started&&!paused&&!g.dead&&!g.won&&!$('#voiceTutorial').open&&!countdownRemaining;}
+const evolutionScene=$('#evolutionScene');let shownForm=0,reveal=null;
+function running(){return started&&!paused&&!g.dead&&!g.won&&!evolutionScene.open&&!$('#voiceTutorial').open&&!countdownRemaining;}
+function finishEvolution(){
+  if(!reveal)return;
+  const {video,timer,heldVoice}=reveal;reveal=null;clearTimeout(timer);
+  video.onended=video.onerror=video.ontimeupdate=null;video.pause();video.removeAttribute('src');video.load();
+  evolutionScene.close();$('#evolutionArt').replaceChildren();clearInput();
+  if(heldVoice){if(document.hidden)heldVoice.stop();heldVoice.setInputMuted(false);}
+  if(!document.hidden)canvas.focus({preventScroll:true});
+}
+function showEarnedForm(){
+  if(!running()||document.hidden||shownForm>=g.evolutions)return;
+  const stage=++shownForm,{slug,reason}=FORM_REVEALS[stage],base=`assets/evolution/${slug}`;
+  clearInput();catAudio.pause();cancelVoiceTransition();
+  $('#evolutionPhase').textContent='EVOLVING';$('#evolutionTitle').textContent=ZERO_FORMS[stage-1];
+  $('#evolutionReason').textContent=reason;
+  const video=document.createElement('video'),art=$('#evolutionArt');
+  const session=reveal={video,timer:0};
+  const nameForm=()=>{if(reveal!==session)return;$('#evolutionPhase').textContent='FORM UNLOCKED';$('#evolutionTitle').textContent=ZERO_FORMS[stage];video.ontimeupdate=null;};
+  function still(){
+    if(reveal!==session)return;
+    clearTimeout(session.timer);video.onended=video.onerror=null;video.pause();nameForm();
+    const image=new Image();image.src=base+'.jpg';image.alt=ZERO_FORMS[stage];art.replaceChildren(image);
+    session.timer=setTimeout(finishEvolution,1800);
+  }
+  evolutionScene.showModal();$('#skipEvolution').focus();
+  if(settings.reducedMotion){still();return;}
+  video.playsInline=true;video.muted=!settings.sound;
+  if(settings.sound&&['connecting','listening'].includes(voice.state)){
+    session.heldVoice=voice;voice.setInputMuted(true);
+  }
+  video.ontimeupdate=()=>{if(video.currentTime>=video.duration*.82)nameForm();};
+  video.src=base+'.mp4';art.replaceChildren(video);
+  video.onended=()=>{if(reveal===session)finishEvolution();};video.onerror=still;
+  session.timer=setTimeout(still,14000);video.play().catch(()=>{
+    if(reveal!==session)return;
+    if(video.muted){still();return;}
+    video.muted=true;video.play().catch(still);
+  });
+}
+$('#skipEvolution').onclick=finishEvolution;
+evolutionScene.addEventListener('cancel',event=>{event.preventDefault();finishEvolution();});
 function showToast(message){$('#toast span').textContent=message;$('#toast').classList.add('visible');toastUntil=performance.now()+3500;}
 function clearCatCommentary(){
   catAudio.pause();gameCatCue=null;
@@ -219,6 +260,7 @@ $('#tutorialKeyboard').onclick=()=>{voice.stop();finishVoiceTutorial();};
 $('#pauseTutorial').onclick=()=>openVoiceTutorial();
 $('#voiceTutorial').addEventListener('cancel',event=>{event.preventDefault();$('#tutorialStart').focus();});
 function start(mode='campaign',{keepVoice=false}={}){
+  finishEvolution();shownForm=0;
   clearCatCommentary();catMilestones.reset();
   audio.unlock();if(!keepVoice)voice.stop();clearInput();g=createGame(Date.now()%10000,{mode});started=true;paused=false;ended=false;manualWaypoint=null;cityView.resetCamera();$('#cameraMode span').textContent='STREET';
   for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
@@ -253,7 +295,7 @@ function death(){
 }
 function movement(now=performance.now()){const axes=input.axes(now);return cameraRelativeInput(axes.x,axes.y,cityView.getYaw());}
 function perform(type,arg,activate=(action)=>action()){
-  if(!started||g.dead||g.won)return false;
+  if(!started||g.dead||g.won||evolutionScene.open)return false;
   if(type==='pause'||type==='resume'){if(type==='resume'&&($('#voiceTutorial').open||$('#helpDialog').open||$('#mapDialog').open||$('#campaignDialog').open))return false;activate(()=>setPaused(type==='pause'));return true;}
   if(paused)return false;
   if(['sprint','walk','creep'].includes(type)){
@@ -294,10 +336,10 @@ addEventListener('keydown',event=>{
   if(['Digit1','Digit2','Digit3'].includes(event.code))perform('switch',['raptor','trike','rex'][Number(event.code.slice(-1))-1]);
 });
 addEventListener('keyup',event=>input.keys.delete(event.code));
-addEventListener('blur',()=>{clearInput();if(running())setPaused(true);});
+addEventListener('blur',()=>{finishEvolution();clearInput();if(running())setPaused(true);});
 document.addEventListener('visibilitychange',()=>{
   if(countdownRemaining)countdownLast=performance.now();
-  if(document.hidden){resumeVoiceAfterStory=false;catAudio.pause();voice.stop();stopTutorialNarration();clearInput();if(running())setPaused(true);}
+  if(document.hidden){finishEvolution();resumeVoiceAfterStory=false;catAudio.pause();voice.stop();stopTutorialNarration();clearInput();if(running())setPaused(true);}
 });
 canvas.addEventListener('contextmenu',event=>event.preventDefault());
 canvas.addEventListener('pointerdown',event=>{
@@ -430,6 +472,7 @@ function renderVoiceSuggestions(now){
   $('#voiceEcho').textContent=recent?(recent.accepted?'✓ Heard: ':'Heard, unavailable here: ')+recent.phrase:'';
 }
 function executeVoiceCommand(command){
+  if(evolutionScene.open&&command.type!=='disable_voice')return{accepted:false,reason:'Evolution in progress.'};
   if(countdownRemaining||tutorialNarrating)return{accepted:false,reason:'Wait until the guide or countdown finishes.'};
   if(g.player.berserkIntro>0&&!['stop','stop_biting','pause','resume','disable_voice'].includes(command.type))return{accepted:false,reason:"Transformation cinematic — controls return in two seconds."};
   if($('#voiceTutorial').open)return handleTutorialCommand(command,{finish:()=>activateVoiceControl(finishVoiceTutorial,command),disconnect:()=>activateVoiceControl(()=>voice.stop(),command),practice:c=>{voicePractice.record(c);}});
@@ -550,7 +593,7 @@ function renderUI(now){
   $('#rageHint').textContent=p.berserkTime>0?'10× damage · Make every bite count':p.biteBoostTime>0?'Roar boost · '+Math.ceil(p.biteBoostTime)+'s left':p.berserkCooldown>0?'Roars still boost bites; rage recharges after recovery':'Say “roar” or press R · 3 roars to berserk';
   [...$('#rageMeter').children].forEach((bar,i)=>bar.classList.toggle('charged',p.berserkTime>0||i<p.rageCharges));
   $('#healthText').textContent=Math.ceil(p.hp);$('#healthBar').style.width=p.hp/mh*100+'%';$('#staminaText').textContent=Math.floor(p.stamina);$('#staminaBar').style.width=p.stamina+'%';$('#hungerText').textContent=Math.ceil(p.hunger);$('#hungerBar').style.width=p.hunger+'%';
-  document.body.classList.toggle('critical',p.hp/mh<.25);$('#species').textContent=SPECIES[p.species].name;$('#evo').textContent=String(p.evolution+1).padStart(2,'0');$('#dna').textContent=`${g.dna} / 3`;
+  document.body.classList.toggle('critical',p.hp/mh<.25);$('#species').textContent=p.species==='raptor'?ZERO_FORMS[g.evolutions].toUpperCase():SPECIES[p.species].name;$('#evo').textContent=String(g.evolutions+1).padStart(2,'0');$('#dna').textContent=`${g.dna} / 3`;
   $('#evolve').disabled=g.dna<3;$('#evolve').classList.toggle('ready',g.dna>=3);$('#timer').textContent=String(Math.floor(g.time/60)).padStart(2,'0')+':'+String(Math.floor(g.time%60)).padStart(2,'0');$('#score').textContent=String(g.score).padStart(5,'0');$('#threat').textContent=String(g.level).padStart(2,'0');$('#threatName').textContent=g.level<3?'POLICE PATROLS':g.level<5?'US INFANTRY':'ELITE MILITARY';$('.heat-hud').classList.toggle('high',g.level>=5);
   [...$('#heatBars').children].forEach((bar,i)=>bar.classList.toggle('active',i<Math.min(6,g.level)));
   $('#missionChapter').textContent=manualWaypoint?'YOUR WAYPOINT':mission.chapter;$('#missionTitle').textContent=manualWaypoint?'Follow your marker.':mission.title;$('#missionText').textContent=manualWaypoint?'Open the map to change or clear your destination.':mission.description;$('#objectiveDistance').textContent=target?Math.max(1,Math.round(distance(p,target)*.06))+' M':'';
@@ -582,6 +625,7 @@ function worldLabels(){
 function frame(now){
   const dt=Math.min((now-last)/1000,.05);last=now;prologue.tick(dt);
   advanceHuntCountdown(now);
+  showEarnedForm();
   if(running()){
     const lookX=(input.keys.has('KeyL')?1:0)-(input.keys.has('KeyJ')?1:0),lookY=(input.keys.has('KeyK')?1:0)-(input.keys.has('KeyI')?1:0);
     if(lookX||lookY)cityView.rotate(lookX*dt*220*settings.sensitivity,lookY*dt*200*settings.sensitivity);
@@ -589,6 +633,7 @@ function frame(now){
     if(input.wantsAttack(now)&&action(g,'attack'))input.attackUntil=0;
     update(g,dt,{...lastInput,sprint});if(g.player.moving)audio.step(g.time,g.player.sprinting);if(g.dead&&!ended)death();else if(g.won&&!ended)victory();
   }
+  showEarnedForm();
   for(const event of g.feedback.splice(0)){
     audio.play(event.type);
     if(event.type==='berserk'){clearInput();cityView.kick(.15);}

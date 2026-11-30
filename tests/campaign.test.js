@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createGame,action,update,continueEndless,blocked} from '../dist/core.js';
 import {campaignStage,campaignProgress,campaignChecklist,campaignObjective,ASSAULT_SECONDS} from '../dist/campaign.js';
 
-const liberate=g=>{g.raids=1;g.evolutions=1;g.rescued=2;update(g,.05);};
+const liberate=g=>{g.raids=1;g.evolutions=3;g.rescued=2;update(g,.05);};
 test('campaign objectives advance from actual milestones and expose measurable progress',()=>{
   const g=createGame();assert.equal(campaignStage(g),0);assert.equal(campaignProgress(g),0);
   action(g,'interact');assert.equal(campaignStage(g),1);assert.match(campaignObjective(g).description,/3 more DNA/);

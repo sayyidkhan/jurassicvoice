@@ -12,7 +12,7 @@ export function campaignStage(g){
   if(g.mode==='endless')return 7;
   if(g.won)return 6;
   if(!g.raids)return 0;
-  if(!g.evolutions)return 1;
+  if(g.evolutions<2)return 1;
   if(g.rescued<2)return 2;
   if(g.campaign.relays.some(r=>!r.disabled))return 3;
   if(!g.campaign.hq.destroyed)return 4;
@@ -24,13 +24,13 @@ export function siteUnlocked(g,site){
 }
 export function campaignProgress(g){
   const c=g.campaign;
-  return Math.min(100,Math.floor((Number(g.raids>0)+Number(g.evolutions>0)+Math.min(2,g.rescued)+c.relays.filter(r=>r.disabled).length+Number(c.hq.destroyed)+(c.assaultStarted?1-c.assaultRemaining/ASSAULT_SECONDS:0))/9*100));
+  return Math.min(100,Math.floor((Number(g.raids>0)+Number(g.evolutions>=2)+Math.min(2,g.rescued)+c.relays.filter(r=>r.disabled).length+Number(c.hq.destroyed)+(c.assaultStarted?1-c.assaultRemaining/ASSAULT_SECONDS:0))/9*100));
 }
 export function campaignChecklist(g){
   const c=g.campaign;
   return [
     {label:'Raid your first food store',value:`${Math.min(1,g.raids)} / 1`,done:g.raids>0},
-    {label:'Evolve with stolen DNA',value:`${Math.min(1,g.evolutions)} / 1`,done:g.evolutions>0},
+    {label:'Evolve with stolen DNA',value:`${Number(g.evolutions>=2)} / 1`,done:g.evolutions>=2},
     {label:'Rescue the triceratops and T. rex',value:`${g.rescued} / 2`,done:g.rescued>=2},
     {label:'Disable the military relays',value:`${c.relays.filter(r=>r.disabled).length} / 3`,done:c.relays.every(r=>r.disabled)},
     {label:'Destroy the Lazarus core',value:c.hq.destroyed?'DESTROYED':siteUnlocked(g,c.hq)?'ACTIVE':'LOCKED',done:c.hq.destroyed},
@@ -45,8 +45,8 @@ export function campaignObjective(g){
     const guards=g.enemies.filter(e=>e.hp>0&&e.objectiveId===target.id).length;
     return{chapter,title,description:guards?`Defeat ${guards} ${guards===1?'guard':'guards'}, then attack the ${target.id==='lazarus'?'core':'relay'}.`:`Attack the ${target.id==='lazarus'?'core':'relay'} · ${Math.ceil(target.hp)} / ${target.maxHp} integrity.`,target,kind:'site'};
   };
-  if(stage===0)return{chapter:'01 / SURVIVE',title:'Find your first meal.',description:'Raid a food store. Stay alive to free your pack.',target:food(),kind:'food'};
-  if(stage===1)return g.dna>=3?{chapter:'02 / EVOLVE',title:'Turn their work against them.',description:'Press Q or say “evolve” to grow stronger.'}:{chapter:'02 / EVOLVE',title:'Collect stolen DNA.',description:`Find ${3-g.dna} more DNA vials, then evolve.`,target:nearest(g.pickups.filter(p=>!p.taken)),kind:'dna'};
+  if(stage===0)return{chapter:'01 / SURVIVE',title:'Find your first meal.',description:'Raid a food store to grow from Pip into Echo Raptor.',target:food(),kind:'food'};
+  if(stage===1)return{chapter:'02 / EVOLVE',title:'Collect stolen DNA.',description:`Collect ${Math.max(0,3-g.dna)} more DNA vials. The third triggers Rexcaldera.`,target:nearest(g.pickups.filter(p=>!p.taken)),kind:'dna'};
   if(stage===2)return{chapter:'03 / LIBERATE',title:'Free the other captives.',description:`Pack ${g.rescued}/2 · Defeat guards, break the cage, then rescue.`,target:nearest(g.bases.filter(b=>!b.rescued)),kind:'base'};
   if(stage===3)return siteMission(nearest(c.relays.filter(r=>!r.disabled)),'04 / RETALIATE',`Disable military control · ${c.relays.filter(r=>r.disabled).length}/3`);
   if(stage===4)return siteMission(c.hq,'05 / LAZARUS','End the resurrection program.');

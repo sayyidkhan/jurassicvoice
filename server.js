@@ -16,6 +16,9 @@ for(const name of ['asphalt_02','concrete_wall_003'])for(const map of ['diff','n
 for(const shot of STORY_CHAPTERS.flatMap(chapter=>chapter.shots))for(const path of [shot.image,shot.animation,shot.video])assets.set(`/assets/story/${path}`,`assets/story/${path}`);
 for(const name of ['fossil','memory','breach','uprising','darkness-is-coming','raptor-roar'])assets.set(`/assets/story/${name}.mp3`,`assets/story/${name}.mp3`);
 assets.set('/assets/tutorial/voice-guide.mp3','assets/tutorial/voice-guide.mp3');
+for(const form of ['echo-raptor','rexcaldera','vox-aegis'])for(const ext of ['mp4','jpg']){
+  const path=`assets/evolution/${form}.${ext}`;assets.set('/'+path,path);
+}
 assets.set('/assets/cat/coach.jpg','assets/cat/coach.jpg');
 assets.set('/assets/cat/credits.txt','assets/cat/credits.txt');
 for(const key of Object.keys(CAT_LINES))for(const ext of ['mp3','gif','jpg']){
